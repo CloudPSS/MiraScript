@@ -45,7 +45,7 @@
   "devDependencies": {
     "@docusaurus/faster": "^3.10.2",
     "@docusaurus/tsconfig": "^3.10.2",
-    "pyodide": "314.0.7"
+    "pyodide": "314.0.8"
   },
   "browserslist": {
     "production": [
