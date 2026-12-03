@@ -63,6 +63,6 @@
     }
   },
   "devDependencies": {
-    "type-fest": "^5.10.0"
+    "type-fest": "^6.0.3"
   }
 }
