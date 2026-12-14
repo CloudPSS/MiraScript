@@ -22,6 +22,8 @@
 `pnpm --filter @mirascript/website prepare-pyodide <目录>` 时，命令行参数优先于环境变量。
 显式指定目录时只使用该目录，缺失或重复的匹配项会导致构建失败。
 
+站点会一并发布当前安装的 Pyodide 运行时。打开「Python 源代码」页签时，浏览器才会从本站加载运行时和这两个 wheel。
+
 ```bash
 pnpm --filter @mirascript/website start
 ```

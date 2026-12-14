@@ -24,6 +24,7 @@ export default {
     favicon: 'favicon.svg',
 
     baseUrl: '/',
+    staticDirectories: ['static', 'pyodide.g.assets/static'],
     trailingSlash: true,
 
     onBrokenLinks: 'throw',
@@ -64,8 +65,14 @@ export default {
                                 type: 'asset/resource',
                             },
                             {
-                                test: /\.(node|whl)$/,
+                                test: /\.node$/,
                                 type: 'asset/resource',
+                            },
+                            {
+                                test: /\.whl$/,
+                                type: 'asset/resource',
+                                // Pyodide 从文件名判断包名和平台，内容哈希放在父目录。
+                                generator: { filename: 'assets/[contenthash]/[name][ext]' },
                             },
                             {
                                 test: /\.(mira|miratpl)$/,

@@ -2,7 +2,7 @@
 import type pyodide from 'pyodide';
 import type { PyProxy } from 'pyodide/ffi';
 import type { PythonSourceRequest, PythonSourceResponse } from './_python-source-protocol.js';
-import { devDependencies } from '../../../package.json';
+import runtime from 'pyodide/package.json';
 
 /** Python 字典代理。 */
 type PythonNamespace = PyProxy & {
@@ -12,8 +12,7 @@ type PythonNamespace = PyProxy & {
 
 /** 加载 Pyodide loader */
 async function loadPyodideLoader(): Promise<(typeof pyodide)['loadPyodide']> {
-    const PYODIDE_VERSION = devDependencies.pyodide.replaceAll(/^[~^]/g, '');
-    const PYODIDE_CDN_URL = `https://fastly.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`;
+    const publicPath = new URL(__webpack_public_path__, globalThis.location.href);
 
     // 在 worker 中禁用 importScripts，防止 Pyodide loader 使用 importScripts 判断环境为 classic worker
     const backup = globalThis.importScripts;
@@ -21,7 +20,7 @@ async function loadPyodideLoader(): Promise<(typeof pyodide)['loadPyodide']> {
         throw new Error('importScripts is disabled in this worker');
     };
     try {
-        const loaderUrl = new URL('pyodide.mjs', PYODIDE_CDN_URL).href;
+        const loaderUrl = new URL(`pyodide/${runtime.version}/pyodide.mjs`, publicPath).href;
         const loader = (await import(/* webpackIgnore: true */ loaderUrl)) as typeof pyodide;
         return loader.loadPyodide;
     } finally {
@@ -29,38 +28,17 @@ async function loadPyodideLoader(): Promise<(typeof pyodide)['loadPyodide']> {
     }
 }
 
-/** 加载 Pyodide Wheels */
-async function loadWheels(): Promise<
-    Array<readonly [name: string, url: string, data: Promise<Uint8Array<ArrayBuffer>>]>
-> {
+/** 直接让 Pyodide 从本站加载构建时验证过的 wheel。 */
+async function loadPyodide(): Promise<pyodide.PyodideInterface> {
     const files = import.meta.webpackContext('../../../pyodide.g.assets/', {
-        regExp: /\.(whl)$/,
+        regExp: /\.whl$/,
         mode: 'sync',
         recursive: false,
     });
-    const entries = await Promise.all(
-        files.keys().map(async (k) => {
-            const name = k.replace(/^\.\//, '');
-            const url = (await files(k)) as string;
-            const data = fetch(url).then(async (res) => new Uint8Array(await res.arrayBuffer()));
-            return [name, url, data] as const;
-        }),
-    );
-    return entries;
-}
-
-/** 加载 Pyodide */
-async function loadPyodide(): Promise<pyodide.PyodideInterface> {
-    const wheels = await loadWheels();
+    const wheels = files.keys().map((key) => new URL(files(key) as string, globalThis.location.href).href);
     const loader = await loadPyodideLoader();
-    const pyodide = await loader({ packages: ['micropip'] });
-    await Promise.all(
-        wheels.map(async ([name, _, data]) => {
-            await (pyodide.FS as typeof import('node:fs/promises')).writeFile(name, await data);
-        }),
-    );
-    const micropip = pyodide.pyimport('micropip') as { install: (packages: string[]) => Promise<void> };
-    await micropip.install(wheels.map(([name]) => `emfs:${name}`));
+    const pyodide = await loader();
+    await pyodide.loadPackage(wheels);
     return pyodide;
 }
 

@@ -1,8 +1,10 @@
 // @ts-check
-import { cp, glob, mkdtemp, rename, rm, writeFile } from 'node:fs/promises';
+import { cp, glob, mkdir, mkdtemp, rename, rm, writeFile } from 'node:fs/promises';
 import { isAbsolute, relative, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { unzipSync } from 'fflate';
 import { loadPyodide } from 'pyodide';
+import runtime from 'pyodide/package.json' with { type: 'json' };
 import website from '../package.json' with { type: 'json' };
 
 const DEFAULT_WHEEL_DIR = resolve(import.meta.dirname, '../../../crates/python/dist');
@@ -97,6 +99,18 @@ for source, mode in [('return 1 + 2;', 'script'), ('Hello ${1 + 2}', 'template')
   }
 }
 
+/**
+ * 将运行时资源放在同一目录，让加载器按原始文件名解析依赖。
+ * @param {string} directory
+ */
+async function stageRuntime(directory) {
+  const destination = resolve(directory, 'static', 'pyodide', runtime.version);
+  await mkdir(destination, { recursive: true });
+  for (const name of ['pyodide.mjs', 'pyodide.asm.mjs', 'pyodide.asm.wasm', 'python_stdlib.zip', 'pyodide-lock.json']) {
+    await cp(fileURLToPath(import.meta.resolve(`pyodide/${name}`)), resolve(destination, name));
+  }
+}
+
 // 输入目录只读。所有制品均在临时目录中验证，通过后才替换生成目录。
 const inputPath = relative(outputDir, wheelDir);
 if (inputPath !== '..' && !isAbsolute(inputPath) && !inputPath.startsWith('..' + sep)) {
@@ -106,6 +120,7 @@ const stagingDir = await mkdtemp(resolve(websiteDir, 'pyodide.g.staging-'));
 try {
   const wheels = await stageWheels(stagingDir);
   await verifyWheels(wheels.map((name) => resolve(stagingDir, name)));
+  await stageRuntime(stagingDir);
   // eslint-disable-next-line no-console
   console.log(`Verified Pyodide wheels: ${wheels.join(', ')}`);
   await rm(outputDir, { recursive: true, force: true });
