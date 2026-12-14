@@ -11,9 +11,16 @@
 
 ## 本地开发
 
-在线编辑器的 Python 源代码展示需要 Pyodide wheel。首次构建前，在 `crates/python` 中执行 `pyodide build`，并将
-`typing_extensions` 的纯 Python wheel 下载到 `crates/python/dist`。也可以通过
-`MIRASCRIPT_PYODIDE_WHEELS` 指向同时包含这两个 wheel 的目录。
+在线编辑器的 Python 源码页需要两个 wheel。构建脚本会在 `crates/python/dist` 中查找与网站
+`package.json` 版本一致的 `mirascript-<版本>-*-pyemscripten_2026_0_wasm32.whl` 和一个
+`typing_extensions-*-none-any.whl`。默认目录缺少匹配文件时，脚本会尝试下载主分支的
+`website-wheels` 制品。两种来源都会检查包版本，并在 Pyodide 中试编译脚本和模板。
+
+如需本地构建 wheel，可在 `crates/python` 中执行 `uv run --frozen pyodide build`，并将
+`typing_extensions` 的纯 Python wheel 下载到 `crates/python/dist`。也可以把环境变量
+`MIRASCRIPT_PYODIDE_WHEELS` 设为包含这两个 wheel 的目录的绝对路径。单独运行
+`pnpm --filter @mirascript/website prepare-pyodide <目录>` 时，命令行参数优先于环境变量。
+显式指定目录时只使用该目录，缺失或重复的匹配项会导致构建失败。
 
 ```bash
 pnpm --filter @mirascript/website start
@@ -26,10 +33,11 @@ pnpm --filter @mirascript/website build
 pnpm --filter @mirascript/website serve
 ```
 
-`start` 和 `build` 会先执行 `generate`，该步骤包含：
+`start` 和 `build` 会先执行 `generate`，依次完成以下步骤。
 
 - `extract-code`
 - `extract-doc`
+- `prepare-pyodide`
 
 ## 目录说明
 

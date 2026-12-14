@@ -3,52 +3,69 @@ import { cp, glob, mkdtemp, rename, rm, writeFile } from 'node:fs/promises';
 import { isAbsolute, relative, resolve, sep } from 'node:path';
 import { unzipSync } from 'fflate';
 import { loadPyodide } from 'pyodide';
+import website from '../package.json' with { type: 'json' };
 
 const DEFAULT_WHEEL_DIR = resolve(import.meta.dirname, '../../../crates/python/dist');
+const PLATFORM = 'pyemscripten_2026_0_wasm32';
 
 const websiteDir = resolve(import.meta.dirname, '..');
 const outputDir = resolve(websiteDir, 'pyodide.g.assets');
-const wheelDir = resolve(process.argv[2] || DEFAULT_WHEEL_DIR);
+const override = process.argv[2] || process.env['MIRASCRIPT_PYODIDE_WHEELS'];
+const wheelDir = resolve(override || DEFAULT_WHEEL_DIR);
 
 /**
- * 查找 Pyodide 可用的 wheel。
- * @param {string} directory
- * @returns {Promise<string[] | null>} 如果没有找到 mirascript wheel，则返回 null
+ * 只选取一个同版本的编译器和一个纯 Python 依赖，避免将其它平台或旧版包传给浏览器。
+ * @param {string[]} names
+ * @param {string} source
+ * @param {boolean} [allowMissing] 默认目录缺少文件时允许改用 CI 制品。
+ * @returns {string[]} 需要的 wheel 文件名。默认目录缺少文件时返回空数组。
  */
-async function findWheels(directory) {
-  let hasMirascript = false;
-  const wheels = [];
-  for await (const wheel of glob('*.whl', { cwd: directory })) {
-    if (!wheel.endsWith('-any.whl') && !wheel.endsWith('-pyemscripten_2026_0_wasm32.whl')) {
-      continue;
-    }
-    if (wheel.startsWith('mirascript-')) {
-      hasMirascript = true;
-    }
-    wheels.push(wheel);
-  }
-  if (!hasMirascript) {
-    return null;
-  }
-  return wheels;
+function selectWheels(names, source, allowMissing = false) {
+  const compiler = names.filter(
+    (name) => name.startsWith(`mirascript-${website.version}-`) && name.endsWith(`-${PLATFORM}.whl`),
+  );
+  const typing = names.filter((name) => name.startsWith('typing_extensions-') && name.endsWith('-none-any.whl'));
+  if (compiler.length === 1 && typing.length === 1) return [...compiler, ...typing];
+  if (allowMissing && compiler.length <= 1 && typing.length <= 1) return [];
+  throw new Error(
+    `Expected one mirascript-${website.version}-*-${PLATFORM}.whl and one typing_extensions-*-none-any.whl in ${source}. ` +
+      `Found: ${names.join(', ') || 'none'}. Set MIRASCRIPT_PYODIDE_WHEELS to a directory containing both wheels.`,
+  );
 }
 
 /**
- * 只提取 GitHub Actions 制品根目录下的 wheel。
+ * 将本地目录或下载制品中的指定 wheel 放入临时目录。
  * @param {string} directory
+ * @returns {Promise<string[]>} 已准备好的 wheel 文件名。
  */
-async function downloadWheels(directory) {
+async function stageWheels(directory) {
+  const names = [];
+  for await (const name of glob('*.whl', { cwd: wheelDir })) names.push(name);
+  const local = selectWheels(names, wheelDir, !override);
+  if (local.length) {
+    for (const name of local) {
+      await cp(resolve(wheelDir, name), resolve(directory, name));
+    }
+    return local;
+  }
+
+  // eslint-disable-next-line no-console
+  console.warn(
+    `No matching wheels for ${website.version} in ${wheelDir}, downloading from GitHub Actions artifacts...`,
+  );
   const artifactsUrl = 'https://nightly.link/CloudPSS/MiraScript/workflows/ci/main/website-wheels.zip';
   const res = await fetch(artifactsUrl);
   if (!res.ok) {
     throw new Error(`Failed to download wheels from ${artifactsUrl}: ${res.status} ${res.statusText}`);
   }
   const files = unzipSync(await res.bytes(), {
-    filter: ({ name }) => /^[\w.+!-]+-(?:any|pyemscripten_2026_0_wasm32)\.whl$/.test(name),
+    filter: ({ name }) => /^[\w.+!-]+\.whl$/.test(name),
   });
-  for (const [name, contents] of Object.entries(files)) {
-    await writeFile(resolve(directory, name), contents);
+  const downloaded = selectWheels(Object.keys(files), artifactsUrl);
+  for (const name of downloaded) {
+    await writeFile(resolve(directory, name), files[name]);
   }
+  return downloaded;
 }
 
 /**
@@ -60,7 +77,11 @@ async function verifyWheels(wheels) {
   await pyodide.loadPackage(wheels.map((wheel) => wheel.replaceAll(sep, '/')));
   const output = pyodide.runPython(String.raw /* python */ `
 import ast
+from importlib.metadata import version
 from mirascript import compile
+
+if version("mirascript") != "${website.version}":
+    raise RuntimeError(f"Expected mirascript ${website.version}, got {version('mirascript')}")
 
 outputs = []
 for source, mode in [('return 1 + 2;', 'script'), ('Hello ${1 + 2}', 'template')]:
@@ -83,19 +104,10 @@ if (inputPath !== '..' && !isAbsolute(inputPath) && !inputPath.startsWith('..' +
 }
 const stagingDir = await mkdtemp(resolve(websiteDir, 'pyodide.g.staging-'));
 try {
-  const local = await findWheels(wheelDir);
-  if (local) {
-    for (const name of local) {
-      await cp(resolve(wheelDir, name), resolve(stagingDir, name));
-    }
-  } else {
-    // eslint-disable-next-line no-console
-    console.warn(`No wheels found in ${wheelDir}, downloading from GitHub Actions artifacts...`);
-    await downloadWheels(stagingDir);
-  }
-  const wheels = await findWheels(stagingDir);
-  if (!wheels) throw new Error('No Pyodide wheels found in GitHub Actions artifacts.');
+  const wheels = await stageWheels(stagingDir);
   await verifyWheels(wheels.map((name) => resolve(stagingDir, name)));
+  // eslint-disable-next-line no-console
+  console.log(`Verified Pyodide wheels: ${wheels.join(', ')}`);
   await rm(outputDir, { recursive: true, force: true });
   await rename(stagingDir, outputDir);
 } finally {
