@@ -1,3 +1,15 @@
+@media print {
+  .docs-doc-id-cheatsheet article code {
+    font-family: Consolas, monospace;
+    font-size: 1em;
+    line-height: 1.357em;
+    background-color: #8881;
+    padding: 1px 3px;
+    border-radius: 4px;
+    print-color-adjust: exact;
+  }
+}
+
 :lang(zh),
 :lang(cmn) {
   --ifm-font-family-base:

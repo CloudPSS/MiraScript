@@ -82,17 +82,3 @@ MiraScript 是一门表达式优先、不可变数据为核心的脚本语言。
 | 空值合并     | `context.Vm ?? 1`                           | `is(context, 'Object') ? (context.Vm ? context.Vm : 1) : 1` |
 | 矩阵操作     | `matrix.add(mA, mB)`                        | `mA + mB`                                                   |
 | 复数操作     | `complex.add(cA, cB)`                       | `cA + cB`                                                   |
-
-<style>
-  @media print {
-    code {
-      font-family: consolas;
-      font-size: 1em;
-      line-height: 1.357em;
-      background-color: #8881;
-      padding: 1px 3px;
-      border-radius: 4px;
-      print-color-adjust: exact;
-    }
-  }
-</style>
