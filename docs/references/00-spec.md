@@ -153,7 +153,7 @@ let special_name_record = ("name\n": "value1");             // 键名不是有�
 let single_unnamed_record = ("value1", );                   // 为了避免歧义，必须使用逗号
 let interpolated_name_record = (`${ 1 + 2 }`: "value1");    // 键名为插值字符串的值，即 `3`
 let omit_name_record = (:simple_record);                    // 键名推断为 `simple_record`
-let invalid_mix = (..simple_record, "new");                 // 错误，为避免歧义，未命名的键值对不能与其他构造混用
+let mixed_record = (..simple_record, "new");                // 展开占一个位置，"new" 的键为 `1`
 let skip_nil = (nil?: nil, no_nil?: "no_nil");              // 使用 `?:` 省略值为 `nil` 的键，值为 `(no_nil: "no_nil")`
 ```
 
@@ -193,13 +193,12 @@ let spread_array = [1, 2, ..simple_array]; // [1, 2, 1, "2", true]
 [1..3]; // [1, 2, 3]
 [1..<3]; // [1, 2]
 [1.2..5.5]; // [1.2, 2.2, 3.2, 4.2, 5.2]
-[1..]; // 错误，必须同时指定范围的起始值和结束值
 
 let (start, end) = (1.2, "5.5");
-[start..end]; // [1.2, 2.2, 3.2, 4.2, 5.2]
-let end2 = ();
-[start..end2]; // []
+[start..end] // [1.2, 2.2, 3.2, 4.2, 5.2]
 ```
+
+例如，`[1..]` 缺少结束值，编译时会报错。`[1..()]` 的结束值是空记录，运行时无法将它转换为数字。
 
 使用 `.`、`[]` 操作符访问数组的元素，使用负数索引访问数组的倒数第几个元素。当索引非整数时，会先将其转换为整数。
 
@@ -267,11 +266,11 @@ MiraScript 的表达式是一个值的计算，表达式可以是一个值、一
 基础表达式表示对值的计算，基础表达式包括字面量、插值字符串、变量、函数调用、操作符等。
 
 ```mira
-let x = 1;       // 变量 x 的值为 1
+let x = 2;       // 变量 x 的值为 2
 let r = (1, 2);  // 记录 r 的值为 (1, 2)
-x + 2;           // 表达式的值为 3
+x + 2;           // 表达式的值为 4
 r.0^2 + r.1^2;   // 表达式的值为 5
-x * (r.0 + r.1); // 使用括号改变运算顺序，表达式的值为 6
+x * (r.0 + r.1)  // 使用括号改变运算顺序，表达式的值为 6
 ```
 
 ##### 插值字符串
@@ -345,22 +344,20 @@ let w = x.1.2; // w 的值为 nil
 let r = x.fun(); // r 的值为 nil
 ```
 
-使用 `!` 操作符进行非空断言，`!` 操作符的左操作数如果为 `nil`，则抛出 `NilError` 异常。
+后缀 `!` 对左操作数执行非空断言。断言成功时返回原值，遇到 `nil` 时抛出异常。
 
 ```mira
-let x = (1);
-let y = x.0!; // y 的值为 1
-let z = x.2!; // 抛出 NilError 异常
-let w = x.1.2!; // 抛出 NilError 异常
-let w = x.1!.2; // 抛出 NilError 异常
-let r = x.fun!(); // 抛出 NilError 异常
+let x = (1,); // 单元素记录需要尾逗号，(1) 的值是数字 1
+x.0! // 1
 ```
+
+上例中的 `x.2!` 会断言失败。断言的位置决定了检查哪一步。比如 `x.1.2!` 检查整条访问链的结果，而 `x.1!.2` 在读取 `x.1` 后就会抛出异常。同理，`x.fun!()` 会在调用前检查 `x.fun`。
 
 使用空合并操作符 `??` 可以在左操作数为 `nil` 时返回右操作数的值。
 
 ```mira
-let x = (1);
-let y = x.2 ?? 0; // y 的值为 0
+let x = (1,);
+x.2 ?? 0 // 0
 ```
 
 ##### 布尔运算
@@ -379,24 +376,22 @@ let y = true;
 let z = 0;
 let and_result = x && y;     // x 为 false，y 不会被求值，and_result 的值为 false
 let or_result = y || z;      // y 为 true，z 不会被求值，or_result 的值为 true
-let nil_coalescing = x ?? z; // y 不为 nil，z 不会被求值，nil_coalescing 的值为 false
+let nil_coalescing = x ?? z; // x 不为 nil，z 不会被求值，nil_coalescing 的值为 false
 ```
 
 MiraScript 的链式调用也支持短路求值，在函数调用中，当操作数不是标识符且值为 `nil` 时，参数不会被求值，调用的返回值为 `nil`。
 
 ```mira
 fn f() { nil }
-fn g() { 0 }
 let n = nil;
-fn x { it }
+fn x() {
+  debug_print("调用了 x");
+}
 
-f()(x()); // f() 为 nil，x 不会被调用，表达式的值为 nil
-g()(x()); // x 被调用，尝试将 g() 转换为 function 时抛出 TypeError 异常
-
-n(x());   // x 被调用，尝试将 n 转换为 function 时抛出 TypeError 异常
-n!(x());  // 对 n 进行非空断言时抛出 NilError 异常，x 不会被调用
-(n)(x()); // (n) 为 nil，x 不会被调用，表达式的值为 nil
+[f()(x()), (n)(x())] // [nil, nil]，两处都不会调用 x
 ```
+
+如果改用 `n(x())`，就会先调用 `x`，再因 `n` 不可调用而报错。写成 `n!(x())` 时，非空断言会先失败，`x` 不会被调用。
 
 ##### 关系运算
 
@@ -414,18 +409,18 @@ let b = "hello" in a; // b 的值为 true;
 let has_sin = 'sin' in global; // has_sin 的值为 true;
 ```
 
-使用 `>`、`<`、`>=`、`<=` 运算符比较两个值的大小。MiraScript 会尝试将操作数转换为 `number` 或 `string` 类型进行比较。
+使用 `>`、`<`、`>=`、`<=` 运算符比较两个值的大小。只要有一侧是数字，就按数字比较。两侧都不是数字时，若至少一侧是字符串，就按字符串比较。其余情况按数字比较。转换失败时会抛出异常。
 
 ```mira
-let x = 1;
+let x = 10;
 let y = "2";
 let z = nil;
-let w = ();
-x > y; // y 转换为 number 类型 2，结果为 false
-y <= z; // z 转换为 string 类型 ""，结果为 false
-x >= w; // 尝试将 w 转换为 number 类型 nan，结果为 false
-z < w; // z、w 转换为 number 类型均为 nan，结果为 false
+let numeric = x > y; // y 转换为数字 2
+let text = y <= z; // z 转换为空字符串
+(:numeric, :text) // (numeric: true, text: false)
 ```
+
+例如，`1 >= ()` 和 `nil < ()` 都需要按数字比较。空记录和 `nil` 都无法转换为数字，因此这两个表达式都会报错。
 
 ##### 相等运算
 
@@ -455,22 +450,25 @@ let y = fn {};
 x == y; // false
 ```
 
-使用 `=~`、`!~` 运算符比较两个值是否近似相等。MiraScript 会尝试将操作数转换为 `number` 或 `string` 进行比较。
+使用 `=~`、`!~` 运算符比较两个值是否近似相等。操作数的转换规则与关系运算相同。
 
 对于 `number` 类型，当两个操作数的相对误差**或**绝对误差小于 `1e-15` 时，返回 `true`，否则返回 `false`。
 
-当其中一个操作数为 `nan` 时，`=~` 运算符始终返回 `false`。
+两侧成功转换为数字后，只要其中一个值为 `nan`，`=~` 就返回 `false`。
 
 对于 `string` 类型，`=~` 运算符进行大小写不敏感的[正规化（NFC）](https://unicode.org/reports/tr15/)比较。
 
 ```mira
-1 =~ 1.0000000000000002; // true
-"1" =~ 1; // true
-"1" =~ "1.0000000000000002"; // false
-"A" =~ "a"; // true
-"a" =~ nan; // "a" 转换为 number 类型 nan，返回 false
-(1, ) =~ (1.0000000000000002, ); // 两侧转为 number 类型均为 nan，返回 false
+[
+  1 =~ 1.0000000000000002, // true
+  "1" =~ 1, // true
+  "1" =~ "1.0000000000000002", // false
+  "A" =~ "a", // true
+  1 =~ nan, // false
+]
 ```
+
+例如，`"a" =~ nan` 会在将 `"a"` 转换为数字时报错。`(1,) =~ (1.0000000000000002,)` 同样会报错，因为记录无法转换为数字。
 
 ##### 函数调用
 
@@ -763,14 +761,14 @@ _ = x + y; // 匹配 x + y 的值，但不绑定该值
   ```mira
   let record = (key1: "value1", key2: 2, key3: true);
   record is (key1: "value1", :mut key2, ?:no_exist, ..); // 匹配成功，key2 的值为 2，no_exist 的值为 nil
-  record is (:no_exist, ..); // 匹配失败
+  record is (:missing, ..) // 匹配失败，缺少必需的键 missing
   ```
 
 - 展开模式
 
   展开模式用于匹配记录剩余键值对。展开模式的语法为 `..<pattern>`，表示匹配记录的剩余所有键值对。
 
-  展开模式必须是记录模式的最后一个子模式，且只能出现一次。展开模式的值是一个记录，包含匹配成功的键值对。
+  展开模式必须是记录模式的最后一个子模式，且只能出现一次。它捕获其余子模式未取出的键值对，并保留原键名。若不需要这些键值对，可以只写 `..`。
 
   ```mira
   let record = (key1: "value1", key2: 2, key3: true);
@@ -779,8 +777,7 @@ _ = x + y; // 匹配 x + y 的值，但不绑定该值
   let unnamed_record = (1, 2, 3);
   unnamed_record is (1, ..rest2); // 匹配成功，注意 rest2 的值为 (1: 2, 2: 3)
 
-  record is (..)        // 语法错误
-  record is (key1, ..) // 语法错误
+  (:rest1, :rest2)
   ```
 
 - 未命名模式
@@ -814,23 +811,21 @@ _ = x + y; // 匹配 x + y 的值，但不绑定该值
   ```mira
   let array = [1, 2, 3];
   array is [1, x, y];       // 匹配成功，x 的值为 2，y 的值为 3
-  array is [x, y, z, w];    // 匹配失败，元素数量不足
+  array is [_, _, _, _];    // 匹配失败，元素数量不足
   array is [];              // 匹配失败，元素数量过多
-  array is [(1..10), 2, _]; // 匹配成功，范围模式须添加括号
+  array is [(1..10), 2, _]  // 匹配成功，范围模式须添加括号
   ```
 
 - 展开模式
 
-  展开模式用于匹配数组剩余元素。展开模式的语法为 `.. [<pattern>]`，表示匹配数组的所有元素。
-
-  在一个数组模式中，展开模式只能出现一次。展开模式的值是一个数组，包含匹配成功的元素。
+  展开模式 `.. [<pattern>]` 匹配其余子模式未取出的元素。它捕获的数组可以为空。一个数组模式中只能出现一次展开模式，因此 `[.., 2, ..]` 会导致编译错误。
 
   ```mira
   let array = [1, 2, 3];
-  array is [1, ..rest];       // 匹配成功，rest 的值为 [2, 3]
-  array is [..rest, 1, 2, 3]; // 匹配成功，rest 的值为 []
+  array is [1, ..tail];       // 匹配成功，tail 的值为 [2, 3]
+  array is [..head, 1, 2, 3]; // 匹配成功，head 的值为 []
   array is [_, .., _, _, _];  // 匹配失败，元素数量不足
-  array is [.., 2, ..];       // 语法错误，展开模式只能出现一次
+  (:tail, :head)
   ```
 
 #### 逻辑模式
@@ -927,7 +922,12 @@ let [first, _, ..mut rest] = [1, 2, 3, 4]; // 数组模式，first 初始化为 
 let mut x = 1; // 绑定变量 x 的值为 1
 x += 2; // 重新绑定变量 x 的值为 3
 (x, _) = ("hello", "world"); // 重新绑定变量 x 的值为 "hello"
+x
+```
 
+以下写法需要宿主提供 `extern` 对象 `ex`，并将属性 `"3"` 初始化为数字。
+
+```miradoc
 ex.foo = 1; // 对 extern 对象 ex 的属性 "foo" 赋值
 ex[1 + 2] += 1; // 对 extern 对象 ex 的属性 "3" 复合赋值
 ```
