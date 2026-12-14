@@ -1,4 +1,5 @@
 import {
+    configCheckpoint,
     createVmContext,
     VmFunction,
     type InputMode,
@@ -39,8 +40,7 @@ export async function runMiraScript(
     source: string,
     mode: InputMode,
     context?: VmContext,
-    fileBaseName?: string,
-    trace?: boolean,
+    { fileBaseName, trace, timeout }: { fileBaseName?: string; trace?: boolean; timeout?: number } = {},
 ): Promise<Results> {
     const results: Result[] = [];
     const start = performance.now();
@@ -115,15 +115,19 @@ export async function runMiraScript(
             content.push(f.templates[f.values.length] ?? '');
             results.push({ type: 'log', content, timestamp: now() });
         }, lib.debug_print);
+        const env = createVmContext((key) => {
+            if (key === 'debug_print') return debug_print;
+            return context?.has(key) ? context.get(key) : undefined;
+        });
+        // 超时参数是全局的，只在同步执行期间切换，避免并发编译互相重置。
         const s = now();
-        const result = script(
-            createVmContext((key) => {
-                if (key === 'debug_print') return debug_print;
-                if (context == null) return undefined;
-                if (!context.has(key)) return undefined;
-                return context.get(key);
-            }),
-        );
+        let result;
+        if (timeout !== undefined) configCheckpoint(timeout);
+        try {
+            result = script(env);
+        } finally {
+            if (timeout !== undefined) configCheckpoint();
+        }
         const t = now();
         if (trace) {
             results.push({

@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, type JSX } from 'react';
-import { configCheckpoint } from '@mirascript/mirascript';
 import Editor from '@site/src/components/Mira/editor';
 import { setMonacoContext } from '@site/src/components/Mira/monaco-context';
 import { runMiraScript, type Results } from '@site/src/components/Mira/runner';
@@ -22,18 +21,18 @@ export default function EditorPanel({ setResults }: EditorPanelProps): JSX.Eleme
         /* noop */
     });
     useEffect(() => {
-        let active = true;
+        let latestRun = 0;
         run.current = async (source: string) => {
-            try {
-                configCheckpoint(800);
-                const results = await runMiraScript(source, state.mode, context, 'playground', true);
-                if (active) setResults(results);
-            } finally {
-                configCheckpoint();
-            }
+            const id = ++latestRun;
+            const results = await runMiraScript(source, state.mode, context, {
+                fileBaseName: 'playground',
+                trace: true,
+                timeout: 800,
+            });
+            if (id === latestRun) setResults(results);
         };
         return () => {
-            active = false;
+            latestRun++;
         };
     }, [state.mode, context, setResults]);
     return (
