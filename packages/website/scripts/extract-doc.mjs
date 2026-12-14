@@ -5,6 +5,14 @@ import { lib, formatDiagnosticMessage } from '@mirascript/mirascript/subtle';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
+/** @import { VmConst, VmFunctionLike } from '@mirascript/mirascript' */
+/** @import { Lib, VmLibOption } from '@mirascript/mirascript/subtle' */
+/**
+ * 标准库条目
+ * @typedef {VmLibOption & VmFunctionLike} FunctionEntry
+ * @typedef {VmLibOption & {value: VmConst}} ConstEntry
+ */
+
 const outDir = resolve(import.meta.dirname, '../../../docs/lib');
 mkdirSync(outDir, { recursive: true });
 
@@ -13,7 +21,7 @@ mkdirSync(outDir, { recursive: true });
 /**
  * 格式化函数签名
  * @param {string} name
- * @param {object} entry
+ * @param {VmLibOption} entry
  * @returns {string}
  */
 function formatSignature(name, entry) {
@@ -23,7 +31,7 @@ function formatSignature(name, entry) {
 
 /**
  * 格式化参数类型标注  `name: type — description`
- * @param {object} paramInfo
+ * @param {VmLibOption['returns']} paramInfo
  * @param {number} indent
  * @returns {string}
  */
@@ -38,7 +46,7 @@ function paramDescStr(paramInfo, indent) {
 
 /**
  * 生成弃用警告 Markdown
- * @param {{use?: string, message: DiagnosticCode }} deprecated
+ * @param {NonNullable<VmLibOption['deprecated']>} deprecated
  * @returns {string[]}
  */
 function renderDeprecated(deprecated) {
@@ -70,7 +78,7 @@ function renderExample(example) {
 /**
  * 生成一个函数条目的 Markdown
  * @param {string} name
- * @param {object} entry
+ * @param {VmLibOption} entry
  * @returns {string}
  */
 function renderFunction(name, entry) {
@@ -121,7 +129,7 @@ function renderFunction(name, entry) {
 /**
  * 生成一个常量条目的 Markdown
  * @param {string} name
- * @param {object} entry
+ * @param {ConstEntry} entry
  * @returns {string}
  */
 function renderConst(name, entry) {
@@ -142,19 +150,21 @@ function renderConst(name, entry) {
 
 // ── 分类条目 ────────────────────────────────────────────────────────────
 
-/** @type {Array<{name: string, entry: object, kind: 'function'|'const'}>} */
+/** @type {Array<{name: string, entry: FunctionEntry, kind: 'function'} | {name: string, entry: ConstEntry, kind: 'const'}>} */
 const globals = [];
-/** @type {Array<{name: string, entries: Record<string, object>}>} */
+/** @type {Array<{name: string, entries: Record<string, FunctionEntry | ConstEntry>}>} */
 const modules = [];
 
-for (const [name, value] of Object.entries(lib)) {
-  if (typeof value === 'object' && value != null && !('value' in value) && !('summary' in value)) {
+/** @type {Record<string, Lib[keyof Lib]>} */
+const library = lib;
+for (const [name, value] of Object.entries(library)) {
+  if (typeof value === 'function') {
+    globals.push({ name, entry: value, kind: 'function' });
+  } else if ('value' in value) {
+    globals.push({ name, entry: value, kind: 'const' });
+  } else {
     // 模块命名空间
     modules.push({ name, entries: value });
-  } else if (typeof value === 'function') {
-    globals.push({ name, entry: value, kind: 'function' });
-  } else {
-    globals.push({ name, entry: value, kind: 'const', value: value?.value });
   }
 }
 
