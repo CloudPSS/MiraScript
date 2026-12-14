@@ -1,15 +1,15 @@
-import { lazy, Suspense, useEffect, useRef, useState, type JSX } from 'react';
+import { useEffect, useRef, useState, type JSX } from 'react';
 import ExecutionEnvironment from '@docusaurus/ExecutionEnvironment';
 import Link from '@docusaurus/Link';
 import type { OnMount } from '@monaco-editor/react';
 import Layout from '@theme/Layout';
 import { version } from '@site/package.json';
 import Astronaut from '@site/static/astronaut.svg';
+import LazyMira from '../components/Mira/LazyMira';
 import Flight, { starsSource } from './_flight';
 import styles from './index.module.css';
 
 const github = 'https://github.com/CloudPSS/MiraScript';
-const Mira = lazy(async () => import('../components/Mira/index'));
 
 /** 首页上的小图标。 */
 function Icon({ name }: { name: 'arrow' | 'open' | 'play' | 'reset' | 'tag' | 'copy' | 'check' | 'code' }): JSX.Element {
@@ -263,27 +263,26 @@ function Examples(): JSX.Element {
                     </button>
                 </div>
                 <div className={styles['editor']}>
-                    <Suspense fallback={preview}>
-                        {visible ? (
-                            <Mira
-                                key={active.file}
-                                value={source}
-                                mode="Script"
-                                autoRun={source === active.source}
-                                onMount={(mounted) => {
-                                    mounted.updateOptions({
-                                        codeLens: false,
-                                        wordWrap: 'on',
-                                        padding: { top: 8, bottom: 8 },
-                                        renderLineHighlight: 'none',
-                                    });
-                                    setInstance(mounted);
-                                }}
-                            />
-                        ) : (
-                            preview
-                        )}
-                    </Suspense>
+                    {visible ? (
+                        <LazyMira
+                            key={active.file}
+                            preview={preview}
+                            value={source}
+                            mode="Script"
+                            autoRun={source === active.source}
+                            onMount={(mounted) => {
+                                mounted.updateOptions({
+                                    codeLens: false,
+                                    wordWrap: 'on',
+                                    padding: { top: 8, bottom: 8 },
+                                    renderLineHighlight: 'none',
+                                });
+                                setInstance(mounted);
+                            }}
+                        />
+                    ) : (
+                        preview
+                    )}
                 </div>
                 <p className={styles['hint']}>{active.hint}</p>
             </div>

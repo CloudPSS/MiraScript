@@ -1,8 +1,9 @@
-import { lazy, Suspense, useEffect, useRef, useState, type ComponentProps, type JSX } from 'react';
+import { useEffect, useRef, useState, type ComponentProps, type JSX } from 'react';
 import ExecutionEnvironment from '@docusaurus/ExecutionEnvironment';
+import type Mira from './index';
+import LazyMira from './LazyMira';
 import styles from './index.module.css';
 
-const Mira = lazy(async () => import('./index'));
 const activate = new WeakMap<Element, () => void>();
 let observer: IntersectionObserver | undefined;
 
@@ -42,10 +43,5 @@ export default function MDXCodeBlock(props: ComponentProps<typeof Mira>): JSX.El
             </pre>
         </div>
     );
-    if (!active) return preview;
-    return (
-        <Suspense fallback={preview}>
-            <Mira {...props} />
-        </Suspense>
-    );
+    return active ? <LazyMira preview={preview} {...props} /> : preview;
 }
