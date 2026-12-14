@@ -174,10 +174,13 @@ for (const [i, mod] of modules.entries()) {
   moduleIndex.set(mod.name, num);
 }
 
+// 生成的文档不在 Git 中，没有可供编辑的 Markdown 源文件。
+const frontMatter = ['---', 'custom_edit_url: null', '---', ''];
+
 // ── 生成 00-global.md ───────────────────────────────────────────────────
 
 {
-  const lines = [];
+  const lines = [...frontMatter];
   lines.push('# 全局');
   lines.push('');
 
@@ -206,7 +209,7 @@ for (const [i, mod] of modules.entries()) {
 
 for (const mod of modules) {
   const num = moduleIndex.get(mod.name);
-  const lines = [];
+  const lines = [...frontMatter];
   lines.push(`# 模块 \`${mod.name}\``);
   lines.push('');
 
