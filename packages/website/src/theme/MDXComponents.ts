@@ -1,7 +1,7 @@
 import MDXComponents from '@theme-original/MDXComponents';
-import Mira from '../components/Mira';
+import MDXCodeBlock from '../components/Mira/MDXCodeBlock';
 
 export default {
     ...MDXComponents,
-    mira: Mira,
+    mira: MDXCodeBlock,
 };
