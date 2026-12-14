@@ -16,6 +16,7 @@ export default function SourceViewer({
 }): JSX.Element {
     return (
         <Editor
+            key={path}
             wrapperProps={{ className: styles['compiled-editor'] }}
             language={language}
             value={source}
