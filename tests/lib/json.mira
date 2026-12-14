@@ -79,6 +79,7 @@ t_eq(
   t_eq(special::to_json()::from_json(), special);
 }
 t_eq(from_json('x', sin), sin);
+t_eq(from_json('x', nil), nil);
 t_throws(fn { from_json(nil) });
 t_throws(fn { from_json(sin) });
 t_throws(fn { from_json('n') });

@@ -54,7 +54,7 @@ def to_json(value: VmAny = Uninitialized):
     return json.dumps(_purify_json(value), ensure_ascii=False, separators=(",", ":"))
 
 
-def from_json(value=Uninitialized, fallback=None):
+def from_json(value=Uninitialized, fallback=Uninitialized):
     value = _expect_string("value", value)
     try:
 
@@ -64,6 +64,6 @@ def from_json(value=Uninitialized, fallback=None):
         r = json.loads(value, parse_constant=parse_constant, parse_int=float)
         return r
     except Exception as e:
-        if fallback is not None:
+        if fallback is not Uninitialized:
             return fallback
         _rethrow_error("Invalid JSON", e, None)
