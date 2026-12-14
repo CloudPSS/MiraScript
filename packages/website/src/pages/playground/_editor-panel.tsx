@@ -36,7 +36,7 @@ export default function EditorPanel({ setResults }: EditorPanelProps): JSX.Eleme
         return () => {
             latestRun++;
         };
-    }, [state.mode, context, revision, setResults]);
+    }, [state.mode, state.example, context, revision, setResults]);
     return (
         <>
             <div className={styles['editor-toolbar']}>
