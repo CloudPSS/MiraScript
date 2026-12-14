@@ -14,10 +14,8 @@ function serialize(value: VmAny): string {
 function htmlResult(item: Result): string | undefined {
     if (item.type !== 'result' || item.content.length !== 1) return undefined;
     const content = item.content[0];
-    if (typeof content === 'object' && typeof content.raw === 'string' && content.raw.toLowerCase().startsWith('<!doctype html>')) {
-        return content.raw;
-    }
-    return undefined;
+    const value = typeof content === 'string' ? content : content?.raw;
+    return typeof value === 'string' && /^<!doctype html>/i.test(value) ? value : undefined;
 }
 
 /** 展示一条结果 */

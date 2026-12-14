@@ -140,7 +140,8 @@ export async function runMiraScript(
         if (result != null || !results.some((item) => item.type === 'log')) {
             results.push({
                 type: 'result',
-                content: [{ raw: result ?? null }],
+                // 模板输出是成品文本，保留换行；脚本中的字符串仍按值显示引号和转义。
+                content: [mode === 'Template' && typeof result === 'string' ? result : { raw: result ?? null }],
                 timestamp: t,
             });
         }
