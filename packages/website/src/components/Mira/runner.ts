@@ -58,7 +58,6 @@ export async function runMiraScript(
             fileName,
             sourceMap: true,
             pretty: true,
-            bytecode: true,
         });
         if (trace) {
             const t = now();

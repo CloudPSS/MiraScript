@@ -1,6 +1,6 @@
-// 基本的 Hello World 示例
+// 月球车发回第一条消息
 debug_print("Hello, World!");
 
-// 使用字符串插值
-let name = "MiraScript";
-debug_print("Hello from $name!");
+let rover = "寻星号";
+let base = "月港基地";
+debug_print("$base，这里是$rover，已着陆！");

@@ -1,0 +1,9 @@
+// 清理从任务表里复制的地名，生成月球车的往返路线
+let text = " 月港基地 , 星尘谷, 望地岭 , 静海站 ";
+let stops = text::split(",")::map(trim);
+
+// join 只在相邻地名之间添加箭头
+let outbound = stops::join(" → ");
+let inbound = stops::reverse()::join(" → ");
+
+"去程  $outbound\n返程  $inbound"

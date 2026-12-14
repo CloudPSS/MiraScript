@@ -1,381 +1,373 @@
-import { useEffect, useRef } from 'react';
-import type { CSSProperties, JSX, RefObject } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type JSX } from 'react';
+import ExecutionEnvironment from '@docusaurus/ExecutionEnvironment';
 import Link from '@docusaurus/Link';
-import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
-import type { VmAny } from '@mirascript/mirascript';
+import type { OnMount } from '@monaco-editor/react';
 import Layout from '@theme/Layout';
-import Highlight from '../components/Mira/index';
-import MonacoHighlight from '../components/Mira/highlight';
+import { version } from '@site/package.json';
+import Astronaut from '@site/static/astronaut.svg';
+import Flight, { starsSource } from './_flight';
 import styles from './index.module.css';
 
-const heroCode = `let future = ideas
-  ::map(build)
-  ::run();`;
+const github = 'https://github.com/CloudPSS/MiraScript';
+const Mira = lazy(async () => import('../components/Mira/index'));
+
+/** 首页上的小图标。 */
+function Icon({ name }: { name: 'arrow' | 'open' | 'play' | 'reset' | 'tag' | 'copy' | 'check' | 'code' }): JSX.Element {
+    const paths = {
+        arrow: 'M4 12h16m-7-7 7 7-7 7',
+        open: 'M5 19 19 5M6 5h13v13',
+        play: 'M6 4.8a1 1 0 0 1 1.5-.86l12 7.2a1 1 0 0 1 0 1.72l-12 7.2a1 1 0 0 1-1.5-.86Z',
+        reset: 'M3 11a9 9 0 1 1 2 7M3 4v7h7',
+        tag: 'M3 4a1 1 0 0 1 1-1h8l9 9-9 9-9-9Zm5 3a1 1 0 1 0 0 2 1 1 0 1 0 0-2',
+        copy: 'M9 8h10a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2ZM3 15V5a2 2 0 0 1 2-2h10',
+        check: 'M4 12l5 5L20 6',
+        code: 'm7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16',
+    };
+
+    return (
+        <svg
+            aria-hidden="true"
+            width="1em"
+            height="1em"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            fill="none"
+        >
+            <path d={paths[name]} />
+        </svg>
+    );
+}
+
+/** 首屏。 */
+function Hero(): JSX.Element {
+    return (
+        <header className={styles['hero']}>
+            <div className={styles['sky']} aria-hidden="true" />
+            <div className={styles['intro']}>
+                <div className={styles['copy']}>
+                    <Link className={styles['release']} href={`${github}/releases`}>
+                        <Icon name="tag" /> v{version} <span>发布记录</span> <Icon name="open" />
+                    </Link>
+                    <h1>
+                        Mira<span>Script</span>
+                    </h1>
+                    <p className={styles['tagline']}>简洁、安全、易嵌入的脚本语言</p>
+                    <p className={styles['summary']}>以表达式为核心，数据默认不可变。同一份脚本可在浏览器、Node.js、Python 和 Rust 应用中运行。</p>
+                    <div className={styles['actions']}>
+                        <Link to="/tutorial/introduction/" className={styles['primary']}>
+                            快速入门 <Icon name="arrow" />
+                        </Link>
+                        <Link to="/playground/" className={styles['secondary']}>
+                            <Icon name="play" /> 在线运行
+                        </Link>
+                    </div>
+                </div>
+                <Astronaut className={styles['astronaut']} aria-hidden="true" width="690" height="530" />
+            </div>
+        </header>
+    );
+}
 
 const features = [
     {
-        token: 'if',
-        eyebrow: 'Everything returns',
         title: '表达式优先',
-        desc: 'if、match、loop 都有返回值。让控制流直接参与计算，少写中间变量，多表达真实意图。',
-        example: 'let level = if score > 90 { "A" } else { "B" };',
+        link: '/tutorial/introduction/',
+        description: (
+            <>
+                把 <code>if</code>、<code>match</code> 和循环的返回值直接用于赋值和计算，少写中间变量。
+            </>
+        ),
+        illustration: (
+            <>
+                <path d="m6 37 22-11 22 11-22 12Z" fill="#a38bff" />
+                <path d="m6 29 22-11 22 11-22 12Z" fill="#c8baff" />
+                <path d="m6 20 22-11 22 11-22 12Z" fill="#e5ddff" />
+                <path d="m20 21 7-4m1 7 7-4" />
+            </>
+        ),
     },
     {
-        token: 'let',
-        eyebrow: 'Safe by default',
-        title: '不可变数据',
-        desc: '数据默认不可变，需要改变时用 mut 明确标记。状态变化在代码里清晰可见。',
-        example: 'let point = (x: 12, y: 24);',
+        title: '默认不可变',
+        link: '/tutorial/variables/',
+        description: (
+            <>
+                用 <code>let</code> 创建只读绑定。需要重新赋值时，加上 <code>mut</code> 明确标记。
+            </>
+        ),
+        illustration: (
+            <>
+                <path d="M28 5Q18 12 9 13v11q0 17 19 26 19-9 19-26V13Q38 12 28 5Z" fill="#bbf5e9" />
+                <path d="M28 6v43q18-9 18-25V14Q37 12 28 6" stroke="none" fill="#74dfcb" />
+                <path d="m19 27 6 6 12-13" strokeWidth="3.5" />
+            </>
+        ),
     },
     {
-        token: '??',
-        eyebrow: 'Nil, handled',
         title: '空安全',
-        desc: '安全访问、空合并与非空断言协同工作，缺失值不再打断整个执行流程。',
-        example: 'user.profile.name ?? "访客"',
+        link: '/tutorial/null-safety/',
+        description: (
+            <>
+                访问缺失的属性会得到 <code>nil</code>，用 <code>??</code> 就能为整条访问路径提供默认值。
+            </>
+        ),
+        illustration: (
+            <>
+                <path d="M28 6v37a6 6 0 1 1-12 0" stroke="currentColor" />
+                <path d="M5 32a23 22 0 1 1 46 0q-6-7-14 0-9-7-18 0-8-7-14 0Z" fill="#ffb76c" />
+                <path d="M19 32q0-16 9-22 9 6 9 22-9-7-18 0Z" fill="#ffe597" />
+            </>
+        ),
+    },
+];
+
+/** 语言特性和对应的教程入口。 */
+function Features(): JSX.Element {
+    return (
+        <section className={styles['features']} aria-label="语言特性">
+            {features.map(({ title, link, description, illustration }) => (
+                <Link key={title} to={link} className={styles['feature']}>
+                    <svg
+                        aria-hidden="true"
+                        width="56"
+                        height="56"
+                        viewBox="0 0 56 56"
+                        fill="none"
+                        stroke="#322964"
+                        strokeWidth="2.6"
+                        strokeLinejoin="round"
+                        strokeLinecap="round"
+                    >
+                        {illustration}
+                    </svg>
+                    <h2>
+                        {title} <Icon name="open" />
+                    </h2>
+                    <p>{description}</p>
+                </Link>
+            ))}
+        </section>
+    );
+}
+
+const examples = [
+    {
+        title: '链式调用',
+        file: 'stars.mira',
+        hint: '试着修改筛选条件，看看哪些数字会被翻倍。',
+        source: starsSource,
     },
     {
-        token: '::',
-        eyebrow: 'Data flows',
-        title: '扩展调用',
-        desc: '用 :: 把数据与函数连成自然的处理管线，复杂转换仍然能从左到右阅读。',
-        example: 'items::map(parse)::filter(valid)',
-    },
-    {
-        token: '=>',
-        eyebrow: 'One syntax, many shapes',
         title: '模式匹配',
-        desc: '字面量、范围、解构与守卫集中在一个 match 中，覆盖复杂分支而不牺牲可读性。',
-        example: 'case 90..100 { "excellent" }',
+        file: 'flight.mira',
+        hint: '将速度改成 0 或 9，观察飞船的状态变化。',
+        source: `let speed = 12;
+
+match speed {
+  case 0 { "待命" }
+  case 1..<10 { "起飞" }
+  case _ { "巡航" }
+}`,
     },
     {
-        token: '$()',
-        eyebrow: 'Strings with context',
-        title: '字符串插值',
-        desc: '直接在字符串中引用名称或表达式，日志、模板和用户提示都更接近最终内容。',
-        example: '"Hello, $name — $(items::len()) items"',
+        title: '空安全与插值',
+        file: 'pilot.mira',
+        hint: '飞行员没有指定航线时，默认目的地是地球。',
+        source: `let pilot = (name: "Mira");
+let to = pilot.route.to ?? "地球";
+
+"$(pilot.name) 正飞向$to"`,
+    },
+    {
+        title: '不可变数据',
+        file: 'fuel.mira',
+        hint: '修改新记录的燃料值，看看原始记录会不会变。',
+        source: `let ship = (fuel: 100, crew: 2);
+let next = (..ship, fuel: 80);
+
+[ship.fuel, next.fuel]`,
     },
 ];
 
-const codeExamples = [
-    {
-        title: '表达式 & 模式匹配',
-        code: `// 控制流也是值
-let status = if score > 60 { "pass" } else { "fail" };
-
-let message = match score {
-  case 90..100 { "优秀" }
-  case 60..<90 { "及格" }
-  case _       { "继续加油" }
-};
-
-(status, message)`,
-        context: { score: 85 },
-    },
-    {
-        title: '函数 & 扩展调用',
-        code: `fn double { it * 2 }
-
-[5, 2, 8, 1, 9, 3, 7, 4, 6]
-  ::map(double)
-  ::filter(fn { it > 3 })
-  ::sort()`,
-        context: {},
-    },
-    {
-        title: '字符串插值',
-        code: `let name = "MiraScript";
-let items = [1, 2, 3];
-
-debug_print("Hello, $name!");
-debug_print("count: $(items::len())");`,
-        context: {},
-    },
-    {
-        title: '空安全',
-        code: `let user = (name: "Alice");
-
-// 安全访问不存在的路径
-debug_print(user.address.city); // nil
-
-let city = user.address.city ?? "未知";
-debug_print(user.name!, city);`,
-        context: {},
-    },
-];
-
-const runtimeSteps = [
-    {
-        index: '01',
-        title: '写一次',
-        desc: '用紧凑、可组合的语法描述规则与数据处理逻辑。',
-    },
-    {
-        index: '02',
-        title: '嵌进去',
-        desc: '通过 Node.js、Python 或 WebAssembly 把 MiraScript 带进你的产品。',
-    },
-    {
-        index: '03',
-        title: '到处运行',
-        desc: '同一套语言语义覆盖浏览器与服务端，交付一致的执行体验。',
-    },
-];
-
-/** 驱动主页的滚动进度、视差与进入视口动画。 */
-function useHomeMotion(): RefObject<HTMLDivElement | null> {
-    const pageRef = useRef<HTMLDivElement>(null);
+/** 示例接近视口时再加载编辑器，静态页面保留可读的源码。 */
+function Examples(): JSX.Element {
+    const [active, setActive] = useState(examples[0]!);
+    const [drafts, setDrafts] = useState<Record<string, string>>({});
+    const [instance, setInstance] = useState<Parameters<OnMount>[0]>();
+    const [visible, setVisible] = useState(false);
+    const panel = useRef<HTMLDivElement>(null);
+    const source = drafts[active.file] ?? active.source;
 
     useEffect(() => {
-        const page = pageRef.current;
-        if (!page) return;
-
-        const revealItems = Array.from(page.querySelectorAll<HTMLElement>('[data-reveal]'));
-        const reduceMotion = globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        page.classList.add(styles['is-motion-ready']!);
-
-        if (reduceMotion) {
-            for (const item of revealItems) item.classList.add(styles['is-visible']!);
-            page.style.setProperty('--scroll-progress', '1');
+        if (!ExecutionEnvironment.canUseIntersectionObserver) {
+            setVisible(true);
             return;
         }
-
         const observer = new IntersectionObserver(
-            (entries) => {
-                for (const entry of entries) {
-                    if (!entry.isIntersecting) continue;
-                    entry.target.classList.add(styles['is-visible']!);
-                    observer.unobserve(entry.target);
+            ([entry]) => {
+                if (entry?.isIntersecting) {
+                    setVisible(true);
+                    observer.disconnect();
                 }
             },
-            { rootMargin: '0px 0px -12% 0px', threshold: 0.12 },
+            { rootMargin: '240px' },
         );
-        for (const item of revealItems) observer.observe(item);
-
-        let animationFrame = 0;
-        const updateScrollEffects = () => {
-            animationFrame = 0;
-            const pageTop = page.offsetTop;
-            const distance = Math.max(page.scrollHeight - globalThis.innerHeight, 1);
-            const progress = Math.min(Math.max((globalThis.scrollY - pageTop) / distance, 0), 1);
-            const heroProgress = Math.min(Math.max((globalThis.scrollY - pageTop) / globalThis.innerHeight, 0), 1);
-            page.style.setProperty('--scroll-progress', progress.toFixed(4));
-            page.style.setProperty('--hero-shift', `${(heroProgress * 72).toFixed(2)}px`);
-        };
-        const handleScroll = () => {
-            if (!animationFrame) animationFrame = globalThis.requestAnimationFrame(updateScrollEffects);
-        };
-
-        updateScrollEffects();
-        globalThis.addEventListener('scroll', handleScroll, { passive: true });
-        globalThis.addEventListener('resize', handleScroll);
-
-        return () => {
-            observer.disconnect();
-            globalThis.removeEventListener('scroll', handleScroll);
-            globalThis.removeEventListener('resize', handleScroll);
-            if (animationFrame) globalThis.cancelAnimationFrame(animationFrame);
-        };
+        observer.observe(panel.current!);
+        return () => observer.disconnect();
     }, []);
 
-    return pageRef;
-}
+    /** 切换示例前保存当前草稿，离开首页后自动丢弃。 */
+    function selectExample(example: typeof active): void {
+        if (active === example) return;
+        if (instance) setDrafts({ ...drafts, [active.file]: instance.getValue() });
+        setInstance(undefined);
+        setActive(example);
+    }
 
-/** 主页复用的主要行动按钮。 */
-function CtaButtons(): JSX.Element {
-    return (
-        <div className={styles['cta-buttons']}>
-            <Link className={styles['btn-primary']} to="/playground/">
-                在线运行
-                <span aria-hidden="true">↗</span>
-            </Link>
-            <Link className={styles['btn-secondary']} to="/tutorial/introduction/">
-                开始学习
-                <span aria-hidden="true">→</span>
-            </Link>
-        </div>
-    );
-}
+    /** 与编辑器的 Ctrl+Enter 共用运行操作。 */
+    function run(): void {
+        void instance?.getAction('run-mirascript')?.run();
+    }
 
-/** 可直接执行的 MiraScript 代码卡片。 */
-function CodeSnippet({ title, code, context, delay }: { title: string; code: string; context: Record<string, VmAny>; delay: number }): JSX.Element {
+    const preview = <pre>{source}</pre>;
     return (
-        <article className={`${styles['code-example']} ${styles['reveal']}`} data-reveal style={{ '--reveal-delay': `${delay}ms` } as CSSProperties}>
-            <div className={styles['code-header']}>
-                <span className={styles['window-dots']} aria-hidden="true">
-                    <i />
-                    <i />
-                    <i />
-                </span>
-                <span>{title}</span>
-                <span className={styles['code-status']}>LIVE</span>
-            </div>
-            <Highlight value={code} mode="Script" context={context} autoRun />
-        </article>
-    );
-}
-
-/** 首屏的纯 CSS 语法运行时装置。 */
-function SyntaxCore(): JSX.Element {
-    return (
-        <div className={styles['syntax-stage']} aria-hidden="true">
-            <div className={styles['orbit-ring']} />
-            <div className={`${styles['orbit-chip']} ${styles['orbit-chip-if']}`}>if</div>
-            <div className={`${styles['orbit-chip']} ${styles['orbit-chip-match']}`}>match</div>
-            <div className={`${styles['orbit-chip']} ${styles['orbit-chip-pipe']}`}>::</div>
-            <div className={styles['syntax-core']}>
-                <span className={styles['core-glow']} />
-                <img className={styles['core-logo']} src="/favicon.svg" alt="" />
-                <span className={styles['core-label']}>runtime ready</span>
-            </div>
-            <div className={styles['floating-code']}>
-                <div className={styles['floating-code-top']}>
-                    <span>hello.mira</span>
-                    <span>●</span>
+        <section className={styles['demo']} aria-labelledby="examples-heading">
+            <div className={styles['topics']}>
+                <h2 id="examples-heading">动手试一试</h2>
+                <p>选择示例，编辑代码，点击「运行」查看结果。</p>
+                <div className={styles['choices']}>
+                    {examples.map((example) => (
+                        <button type="button" key={example.file} aria-pressed={active === example} onClick={() => selectExample(example)}>
+                            {example.title} <Icon name="arrow" />
+                        </button>
+                    ))}
                 </div>
-                <code className={styles['floating-code-content']}>
-                    <MonacoHighlight code={heroCode} />
-                </code>
             </div>
-        </div>
+            <div ref={panel} className={styles['workbench']}>
+                <div className={styles['toolbar']}>
+                    <Icon name="code" /> {active.file}
+                    <button
+                        type="button"
+                        disabled={!instance}
+                        onClick={() => {
+                            instance?.setValue(active.source);
+                            run();
+                        }}
+                    >
+                        <Icon name="reset" /> 重置
+                    </button>
+                    <button type="button" className={styles['run']} disabled={!instance} onClick={run} title="Ctrl+Enter">
+                        <Icon name="play" /> 运行
+                    </button>
+                </div>
+                <div className={styles['editor']}>
+                    <Suspense fallback={preview}>
+                        {visible ? (
+                            <Mira
+                                key={active.file}
+                                value={source}
+                                mode="Script"
+                                autoRun={source === active.source}
+                                onMount={(mounted) => {
+                                    mounted.updateOptions({
+                                        codeLens: false,
+                                        wordWrap: 'on',
+                                        padding: { top: 8, bottom: 8 },
+                                        renderLineHighlight: 'none',
+                                    });
+                                    setInstance(mounted);
+                                }}
+                            />
+                        ) : (
+                            preview
+                        )}
+                    </Suspense>
+                </div>
+                <p className={styles['hint']}>{active.hint}</p>
+            </div>
+        </section>
     );
 }
 
-/** MiraScript 产品主页。 */
-export default function Home(): JSX.Element {
-    const { siteConfig } = useDocusaurusContext();
-    const pageRef = useHomeMotion();
+const runtimes = [
+    { name: 'Node.js', command: 'npm install @mirascript/mirascript', dir: 'packages/mirascript' },
+    { name: 'Python', command: 'pip install mirascript', dir: 'crates/python' },
+    { name: 'Rust', command: 'cargo add mirascript', dir: 'crates/mirascript' },
+];
+
+/** 按运行环境提供安装命令与接入示例。 */
+function Install(): JSX.Element {
+    const [runtime, setRuntime] = useState(runtimes[0]!);
+    const [status, setStatus] = useState('');
+
+    useEffect(() => {
+        if (!status) return;
+        const timer = setTimeout(() => setStatus(''), 2400);
+        return () => clearTimeout(timer);
+    }, [status]);
+
+    /** 剪贴板不可用时提示手动复制。 */
+    async function copyCommand(): Promise<void> {
+        try {
+            await navigator.clipboard.writeText(runtime.command);
+            setStatus('已复制');
+        } catch {
+            setStatus('请手动复制命令');
+        }
+    }
 
     return (
-        <Layout title={siteConfig.title} description={siteConfig.tagline}>
-            <div ref={pageRef} className={styles['home']}>
-                <div className={styles['scroll-progress']} aria-hidden="true" />
-
-                <header className={styles['hero']}>
-                    <div className={styles['hero-grid']} aria-hidden="true" />
-                    <div className={styles['hero-inner']}>
-                        <div className={styles['hero-copy']}>
-                            <p className={styles['eyebrow']}>
-                                <span />
-                                Expression-first scripting language
-                            </p>
-                            <h1 className={styles['hero-title']}>
-                                让嵌入式逻辑
-                                <span>写得像思考一样自然</span>
-                            </h1>
-                            <p className={styles['hero-tagline']}>
-                                MiraScript 是一门表达式优先、默认不可变的现代脚本语言。
-                                <br className={styles['desktop-break']} /> 为产品规则而生，为多端运行而设计。
-                            </p>
-                            <CtaButtons />
-                            <div className={styles['runtime-badges']} aria-label="支持的运行环境">
-                                <span>Rust core</span>
-                                <span>WebAssembly</span>
-                                <span>Node.js</span>
-                                <span>Python</span>
-                            </div>
-                        </div>
-                        <SyntaxCore />
-                    </div>
-                    <div className={styles['scroll-cue']} aria-hidden="true">
-                        <span>SCROLL TO EXPLORE</span>
-                        <i />
-                    </div>
-                </header>
-
-                <main>
-                    <section className={styles['features']}>
-                        <div className={styles['section-inner']}>
-                            <div className={`${styles['section-heading']} ${styles['reveal']}`} data-reveal>
-                                <p className={styles['section-kicker']}>LANGUAGE / 01</p>
-                                <h2>复杂能力，简单表达</h2>
-                                <p>把安全、组合与表达力放进语言本身，而不是留给使用者反复补救。</p>
-                            </div>
-                            <div className={styles['feature-grid']}>
-                                {features.map((feature, index) => (
-                                    <article
-                                        key={feature.title}
-                                        className={`${styles['feature-card']} ${styles['reveal']}`}
-                                        data-reveal
-                                        style={{ '--reveal-delay': `${(index % 3) * 80}ms` } as CSSProperties}
-                                    >
-                                        <div className={styles['feature-meta']}>
-                                            <span className={styles['feature-token']}>{feature.token}</span>
-                                            <span>{feature.eyebrow}</span>
-                                        </div>
-                                        <h3>{feature.title}</h3>
-                                        <p>{feature.desc}</p>
-                                        <code className={styles['feature-code']}>
-                                            <MonacoHighlight code={feature.example} />
-                                        </code>
-                                    </article>
-                                ))}
-                            </div>
-                        </div>
-                    </section>
-
-                    <section className={styles['flow-section']}>
-                        <div className={styles['flow-aura']} aria-hidden="true" />
-                        <div className={styles['flow-inner']}>
-                            <div className={`${styles['flow-intro']} ${styles['reveal']}`} data-reveal>
-                                <p className={styles['section-kicker']}>RUNTIME / 02</p>
-                                <h2>从一段逻辑，到每个运行环境</h2>
-                                <p>MiraScript 把语言与宿主解耦。业务逻辑保持纯粹，接入方式交给轻量运行时。</p>
-                                <Link to="/tutorial/introduction/" className={styles['text-link']}>
-                                    了解语言设计 <span aria-hidden="true">→</span>
-                                </Link>
-                            </div>
-                            <ol className={styles['runtime-steps']}>
-                                {runtimeSteps.map((step, index) => (
-                                    <li
-                                        key={step.index}
-                                        className={`${styles['runtime-step']} ${styles['reveal']}`}
-                                        data-reveal
-                                        style={{ '--reveal-delay': `${index * 100}ms` } as CSSProperties}
-                                    >
-                                        <span>{step.index}</span>
-                                        <div>
-                                            <h3>{step.title}</h3>
-                                            <p>{step.desc}</p>
-                                        </div>
-                                    </li>
-                                ))}
-                            </ol>
-                        </div>
-                    </section>
-
-                    <section className={styles['code-showcase']}>
-                        <div className={styles['section-inner']}>
-                            <div className={`${styles['section-heading']} ${styles['reveal']}`} data-reveal>
-                                <p className={styles['section-kicker']}>PLAYGROUND / 03</p>
-                                <h2>别只看语法，直接运行</h2>
-                                <p>下面不是截图。修改输入上下文，立即查看 MiraScript 的真实执行结果。</p>
-                            </div>
-                            <div className={styles['code-examples']}>
-                                {codeExamples.map((example, index) => (
-                                    <CodeSnippet key={example.title} {...example} delay={(index % 2) * 100} />
-                                ))}
-                            </div>
-                        </div>
-                    </section>
-
-                    <section className={styles['closing']}>
-                        <div className={`${styles['closing-card']} ${styles['reveal']}`} data-reveal>
-                            <span className={styles['closing-signal']} aria-hidden="true">
-                                READY
-                            </span>
-                            <p className={styles['section-kicker']}>YOUR TURN</p>
-                            <h2>
-                                把下一段想法，
-                                <br />
-                                写成可运行的表达式。
-                            </h2>
-                            <p>从交互式教程开始，几分钟内掌握 MiraScript 的核心语法。</p>
-                            <CtaButtons />
-                        </div>
-                    </section>
-                </main>
+        <section className={styles['install']} aria-labelledby="install-heading">
+            <h2 id="install-heading">在项目中使用 MiraScript</h2>
+            <div className={styles['runtimes']}>
+                {runtimes.map((item) => (
+                    <button
+                        type="button"
+                        key={item.name}
+                        aria-pressed={item === runtime}
+                        onClick={() => {
+                            setRuntime(item);
+                            setStatus('');
+                        }}
+                    >
+                        {item.name}
+                    </button>
+                ))}
             </div>
+            <div className={styles['command']}>
+                <code>{runtime.command}</code>
+                <button type="button" onClick={() => void copyCommand()} aria-label="复制安装命令" title="复制安装命令">
+                    <Icon name={status === '已复制' ? 'check' : 'copy'} />
+                </button>
+                <span role="status">{status}</span>
+            </div>
+            <Link href={`${github}/tree/main/${runtime.dir}#readme`}>
+                查看 {runtime.name} 示例 <Icon name="open" />
+            </Link>
+        </section>
+    );
+}
+
+/** MiraScript 主页。 */
+export default function Home(): JSX.Element {
+    return (
+        <Layout title="MiraScript" description="MiraScript 是一门表达式优先、数据默认不可变的脚本语言，可嵌入浏览器、Node.js、Python 和 Rust 应用。">
+            <main className={styles['home']}>
+                <Hero />
+                <Features />
+                <Flight />
+                <Examples />
+                <Install />
+                <footer className={styles['footer']}>
+                    <span>MiraScript · CloudPSS</span>
+                    <Link href={`${github}/blob/main/LICENSE`}>MIT License</Link>
+                    <Link href={github}>
+                        GitHub <Icon name="open" />
+                    </Link>
+                </footer>
+            </main>
         </Layout>
     );
 }

@@ -1,0 +1,18 @@
+月港基地 · 月面巡视周报
+每辆车的目标为 $goal_km 公里，本周共巡视 $(len(runs)) 次
+
+${
+  let groups = runs::group_by(fn { it.rover });
+  let rows = groups
+    ::map(fn (trips, rover) {
+      let total = trips::fold(0, fn (km, trip) { km + trip.km });
+      let status = if total >= goal_km {
+        "已达标"
+      } else {
+        "还差 $(goal_km - total) 公里"
+      };
+      "$rover · $total 公里 · $status"
+    })
+    ::values();
+  if len(rows) == 0 { "本周暂无巡视记录" } else { rows::join("\n") }
+}

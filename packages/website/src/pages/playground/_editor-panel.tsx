@@ -1,4 +1,4 @@
-import { useEffect, useRef, type JSX } from 'react';
+import { useEffect, useMemo, useRef, type JSX } from 'react';
 import { configCheckpoint } from '@mirascript/mirascript';
 import Editor from '@site/src/components/Mira/editor';
 import { setMonacoContext } from '@site/src/components/Mira/monaco-context';
@@ -16,21 +16,26 @@ type EditorPanelProps = {
 /** 编辑面板 */
 export default function EditorPanel({ setResults }: EditorPanelProps): JSX.Element {
     const [state, setState] = usePlaygroundState();
+    const context = useMemo(() => globals(state.example), [state.example]);
     const lang = state.mode === 'Script' ? 'mirascript' : 'mirascript-template';
     const run = useRef<(source: string) => Promise<void>>(async () => {
         /* noop */
     });
     useEffect(() => {
+        let active = true;
         run.current = async (source: string) => {
             try {
                 configCheckpoint(800);
-                const results = await runMiraScript(source, state.mode, globals(), 'playground', true);
-                setResults(results);
+                const results = await runMiraScript(source, state.mode, context, 'playground', true);
+                if (active) setResults(results);
             } finally {
                 configCheckpoint();
             }
         };
-    }, [state.mode]);
+        return () => {
+            active = false;
+        };
+    }, [state.mode, context, setResults]);
     return (
         <>
             <div className={styles['editor-header']}>
@@ -39,18 +44,16 @@ export default function EditorPanel({ setResults }: EditorPanelProps): JSX.Eleme
                 <select
                     id="example-select"
                     className={styles['editor-options']}
+                    value={state.example?.file ?? ''}
                     onChange={(e) => {
-                        const index = Number.parseInt(e.target.value, 10);
-                        const example = EXAMPLES[index]!;
-                        if (!example) return;
-                        void example.code().then((code) => {
-                            setState({ mode: example.mode, source: code });
-                        });
+                        const example = EXAMPLES.find((item) => item.file === e.target.value);
+                        setState(example ? { example, mode: example.mode, source: example.source } : { example });
+                        setResults(null);
                     }}
                 >
-                    <option value={-1}>-- 选择示例 --</option>
-                    {EXAMPLES.map((example, index) => (
-                        <option key={example.order} value={index}>
+                    <option value="">自定义</option>
+                    {EXAMPLES.map((example) => (
+                        <option key={example.file} value={example.file}>
                             {example.name}
                         </option>
                     ))}
@@ -58,24 +61,22 @@ export default function EditorPanel({ setResults }: EditorPanelProps): JSX.Eleme
                 <label htmlFor="mode-select">模式</label>
                 <select
                     id="mode-select"
+                    value={state.mode}
                     className={styles['editor-options']}
                     onChange={(e) => {
                         const mode = e.target.value as 'Script' | 'Template';
                         setState({ mode });
                     }}
                 >
-                    <option value="Script" selected={state.mode === 'Script'}>
-                        Script
-                    </option>
-                    <option value="Template" selected={state.mode === 'Template'}>
-                        Template
-                    </option>
+                    <option value="Script">Script</option>
+                    <option value="Template">Template</option>
                 </select>
                 <button className={styles['editor-options']} onClick={() => void run.current(state.source)} title="Ctrl+Enter">
                     运行
                 </button>
             </div>
             <Editor
+                key={state.example?.file}
                 wrapperProps={{ className: styles['editor-content'] }}
                 language={lang}
                 value={state.source}
@@ -86,7 +87,7 @@ export default function EditorPanel({ setResults }: EditorPanelProps): JSX.Eleme
                     minimap: { renderCharacters: false },
                 }}
                 onMount={(editor, monaco: typeof import('@private/monaco-editor')) => {
-                    setMonacoContext(editor.getModel(), globals());
+                    setMonacoContext(editor.getModel(), context);
                     editor.addAction({
                         id: 'run-mirascript',
                         label: '运行',

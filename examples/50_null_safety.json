@@ -1,0 +1,8 @@
+{
+  "rovers": [
+    { "name": "寻星号", "settings": { "beacon": { "enabled": false, "delay_s": 0 } } },
+    { "name": "追光号", "settings": { "beacon": { "delay_s": 5 } } },
+    { "name": "逐月号", "settings": null },
+    { "name": "原型车" }
+  ]
+}

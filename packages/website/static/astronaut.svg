@@ -1,0 +1,222 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 690 530" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="suit" x2=".35" y2="1">
+      <stop stop-color="#fff"/>
+      <stop offset=".58" stop-color="#f7f7ff"/>
+      <stop offset="1" stop-color="#c6c7ff"/>
+    </linearGradient>
+    <linearGradient id="lilac" x2=".45" y2="1">
+      <stop stop-color="#c6baff"/>
+      <stop offset=".5" stop-color="#917bff"/>
+      <stop offset="1" stop-color="#6850e8"/>
+    </linearGradient>
+    <linearGradient id="laptop" x1=".15" y1="0" x2=".72" y2="1">
+      <stop stop-color="#c4baff"/>
+      <stop offset=".55" stop-color="#9282ff"/>
+      <stop offset="1" stop-color="#7455ec"/>
+    </linearGradient>
+    <radialGradient id="visor" cx=".46" cy=".31" r=".72">
+      <stop stop-color="#201854"/>
+      <stop offset=".55" stop-color="#292461"/>
+      <stop offset=".82" stop-color="#433b99"/>
+      <stop offset="1" stop-color="#7063df"/>
+    </radialGradient>
+    <linearGradient id="reflection" x2=".65" y2=".7">
+      <stop stop-color="#fff"/>
+      <stop offset="1" stop-color="#a595ff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="planet" x2=".32" y2="1">
+      <stop stop-color="#e1d6ff"/>
+      <stop offset=".55" stop-color="#b89dff"/>
+      <stop offset="1" stop-color="#7965ed"/>
+    </linearGradient>
+    <linearGradient id="gold" x2=".5" y2="1">
+      <stop stop-color="#fff9b9"/>
+      <stop offset=".47" stop-color="#ffde7d"/>
+      <stop offset="1" stop-color="#ff977a"/>
+    </linearGradient>
+    <path id="spark" d="M0-15C2-4 4-2 13 0 4 2 2 4 0 15-2 4-4 2-13 0-4-2-2-4 0-15Z"/>
+    <clipPath id="globe"><circle r="47"/></clipPath>
+  </defs>
+
+  <!-- Flight paths and distant stars -->
+  <g data-layer="orbit" stroke="#a191fc">
+    <ellipse cx="335" cy="274" rx="325" ry="132" transform="rotate(-24 335 274)" stroke-width="1.7" stroke-dasharray="5 9" opacity=".65"/>
+    <path d="M178 432C363 456 635 293 655 176M603 192l50-24M117 449l-40 19M483 106l87-43" opacity=".68" stroke-width="2.5"/>
+    <path d="M540 57l39-19M138 442l12-6M26 331l39-18" opacity=".5" stroke-width="4"/>
+  </g>
+  <g fill="#9078fc">
+    <circle cx="57" cy="214" r="4"/><circle cx="510" cy="391" r="4"/>
+    <circle cx="187" cy="61" r="3.5"/><circle cx="471" cy="167" r="3"/>
+    <circle cx="148" cy="485" r="3.5"/><circle cx="310" cy="471" r="4.5"/>
+    <circle cx="617" cy="239" r="5"/><circle cx="455" cy="29" r="3"/>
+    <circle cx="371" cy="490" r="2.5"/><circle cx="234" cy="439" r="3"/>
+    <use xlink:href="#spark" transform="translate(138 83) scale(.62)"/>
+    <use xlink:href="#spark" transform="translate(129 231) scale(.72)"/>
+    <use xlink:href="#spark" transform="translate(534 208) scale(1.15)"/>
+    <use xlink:href="#spark" transform="translate(594 413) scale(.88)"/>
+    <use xlink:href="#spark" transform="translate(277 500) scale(.55)"/>
+    <use xlink:href="#spark" transform="translate(387 37) scale(.55)"/>
+  </g>
+  <g fill="url(#gold)" stroke="#eb9956" stroke-width="1.5">
+    <use xlink:href="#spark" transform="translate(144 136) scale(1.45)"/>
+    <use xlink:href="#spark" transform="translate(93 406) scale(1.22)"/>
+    <use xlink:href="#spark" transform="translate(515 112) scale(.78)"/>
+    <use xlink:href="#spark" transform="translate(550 445) scale(1.13)"/>
+  </g>
+  <g fill="#fff">
+    <use xlink:href="#spark" transform="translate(471 120) scale(.9)"/>
+    <use xlink:href="#spark" transform="translate(603 65) scale(.8)"/>
+    <use xlink:href="#spark" transform="translate(67 359) scale(.6)"/>
+    <use xlink:href="#spark" transform="translate(380 450) scale(.9)"/>
+  </g>
+
+  <!-- The two planets -->
+  <g data-layer="saturn" transform="translate(573 135) rotate(-25)">
+    <circle r="47" fill="url(#planet)"/>
+    <g clip-path="url(#globe)">
+      <path d="M-53-39Q-8-6 58-27M-56 9Q-14 40 59 19" stroke="#efe9ff" stroke-width="9" opacity=".48"/>
+      <path d="M-47-17Q-10 9 53-9" stroke="#fff" stroke-width="4" opacity=".42"/>
+      <path d="M1-48C35-29 35 26-21 45L29 64 56 15 46-37Z" fill="#6350ce" opacity=".2"/>
+    </g>
+    <path d="M-47-8C-97-6-86 15 0 15S97-6 47-8" stroke="#8772df" stroke-width="10"/>
+    <path d="M-47-10C-97-8-86 13 0 13S97-8 47-10" stroke="#ffe3ad" stroke-width="8"/>
+    <path d="M-64 6Q-20 19 55 9" stroke="#fff7dc" stroke-width="2"/>
+    <path d="M-28-25Q-21-33-9-36" stroke="#fff" stroke-width="5" opacity=".79"/>
+  </g>
+  <g data-layer="moon" transform="translate(65 165) rotate(25)">
+    <circle r="24" fill="url(#gold)"/>
+    <ellipse cx="9" cy="-4" rx="5" ry="6" fill="#f5a05e"/>
+    <circle cx="-6" cy="11" r="3.5" fill="#f69669"/>
+    <circle cx="12" cy="10" r="2" fill="#faaf63"/>
+    <path d="M-16-7Q-14-12-9-15" stroke="#ffffe9" stroke-width="4"/>
+  </g>
+
+  <g data-layer="pilot" stroke="#312760" stroke-width="4.8">
+    <!-- Life support hose and backpack -->
+    <path d="M466 274C535 261 551 361 601 365 678 371 680 268 631 284 589 298 619 383 650 394" stroke="#5743a5" stroke-width="12"/>
+    <path d="M466 273C535 260 551 360 601 364 678 370 680 267 631 283 589 297 619 382 650 393" stroke="#c1b1ff" stroke-width="6"/>
+    <g transform="translate(652 394) rotate(18)" stroke-width="3.5">
+      <path d="M14-6H28V6H14" fill="#ffdb74"/>
+      <rect x="-4" y="-10" width="22" height="20" rx="5" fill="url(#suit)"/>
+      <path d="M2-4V4" stroke="#8d74ff"/>
+    </g>
+    <g transform="rotate(-29 433 280)">
+      <rect x="378" y="211" width="112" height="144" rx="23" fill="url(#lilac)"/>
+      <path d="M434 212H467Q488 212 488 235V247H437" fill="#d9d8ff"/>
+      <path d="M470 253V325M475 268H488M475 281H488M475 294H488" stroke-width="3"/>
+      <rect x="485" y="253" width="13" height="30" rx="5" fill="#ffce6d"/>
+    </g>
+    <!-- Far leg and boot -->
+    <path d="M373 312Q419 269 474 314L507 292 545 333C502 389 463 399 403 372Z" fill="url(#suit)"/>
+    <path d="M400 342Q462 396 526 319L544 334C502 392 460 396 406 370Z" fill="#afaef6" stroke="none"/>
+    <path d="M473 314Q466 324 466 332M483 313L475 328" stroke-width="3"/>
+    <g transform="rotate(-44 535 302)">
+      <path d="M495 275H533V338H495Q486 307 495 275Z" fill="url(#lilac)"/>
+      <path d="M502 278Q497 297 500 321" stroke="#cfc3ff" stroke-width="4"/>
+      <path d="M512 271C528 247 562 249 568 272V335Q550 346 519 340Q505 312 512 271Z" fill="url(#suit)"/>
+      <path d="M514 317Q540 324 564 305V334L523 337Z" fill="#acabf3" stroke="none"/>
+      <rect x="553" y="259" width="19" height="83" rx="9" fill="#8571e9"/>
+      <path d="M565 279H571M565 291H571M565 320H571" stroke-width="3"/>
+      <path d="M516 286H529M515 298H527" stroke-width="3.5"/>
+    </g>
+    <!-- Torso, belt and near leg -->
+    <path d="M216 278C209 350 284 407 354 405Q432 415 455 346L429 296 366 230Z" fill="url(#suit)"/>
+    <path d="M323 347Q359 369 395 357L411 395 353 417 293 387Z" fill="#8371eb"/>
+    <path d="M376 375C385 352 416 344 435 363L476 397 442 449C404 444 365 421 362 396" fill="url(#suit)"/>
+    <path d="M366 392Q396 424 456 425L443 447Q383 439 366 403Z" fill="#b4b3f8" stroke="none"/>
+    <path d="M399 389Q391 397 392 407M409 394Q405 399 405 404" stroke-width="3.3"/>
+    <g transform="rotate(32 469 427)">
+      <path d="M437 397H467L465 460H433C426 439 428 411 437 397Z" fill="url(#lilac)"/>
+      <path d="M442 404Q436 416 438 438" stroke="#cfc3ff" stroke-width="4"/>
+      <path d="M453 397C465 372 500 371 510 394V453Q503 467 455 462C449 446 449 419 453 397Z" fill="url(#suit)"/>
+      <path d="M453 439Q475 446 504 431V454L458 459Z" fill="#acacf3" stroke="none"/>
+      <rect x="496" y="382" width="21" height="83" rx="10" fill="#8876f4"/>
+      <path d="M510 403H516M510 415H516M510 442H516M454 413H466M453 425H465" stroke-width="3.5"/>
+    </g>
+    <!-- Collar and antenna -->
+    <path d="M232 260C233 333 387 304 415 232L391 222 244 254Z" fill="url(#lilac)"/>
+    <path d="M270 296Q335 304 385 258" stroke="#bfb5ff" stroke-width="4"/>
+    <path d="M406 138L442 71" stroke-width="11"/>
+    <path d="M405 137L441 70" stroke="#d7dbff" stroke-width="4"/>
+    <circle cx="444" cy="65" r="13" fill="url(#gold)" stroke-width="4"/>
+    <circle cx="441" cy="61" r="4" fill="white" stroke="none"/>
+
+    <!-- Helmet -->
+    <g transform="rotate(-12 302 181)">
+      <rect x="154" y="147" width="49" height="69" rx="21" fill="url(#lilac)"/>
+      <path d="M171 174C171 99 228 49 309 49 391 49 450 102 451 183 453 253 402 291 305 291 211 291 171 252 171 174Z" fill="url(#suit)"/>
+      <path d="M378 70C428 120 444 228 368 265 336 281 255 284 220 272 252 294 361 301 410 264 473 218 451 109 378 70Z" fill="#c8ccff" stroke="none"/>
+      <path d="M404 228Q388 275 294 288 395 290 423 236Z" fill="#a4a4ef" stroke="none"/>
+      <path d="M188 143Q205 84 270 68" stroke="white" stroke-width="12"/>
+      <path d="M303 50Q347 62 365 91M374 104L377 111" stroke-width="3" stroke="#a6a5e2"/>
+      <path d="M171 174C171 99 228 49 309 49 391 49 450 102 451 183 453 253 402 291 305 291 211 291 171 252 171 174Z"/>
+      <path d="M223 94Q240 78 267 73L286 79Q248 87 223 102Z" fill="#9988f9" stroke="none"/>
+      <path d="M398 114L403 126M408 111L413 123M418 109L423 121" stroke="#7369bd" stroke-width="4"/>
+
+      <!-- Glass and reflections -->
+      <path d="M176 186Q175 94 282 94 395 94 402 181 411 270 290 270 182 270 176 186Z" fill="#a29cec" stroke-width="4"/>
+      <path d="M183 185C181 122 227 102 282 102 345 102 395 119 395 188 395 243 347 261 289 261 222 261 185 242 183 185Z" fill="url(#visor)" stroke-width="5"/>
+      <g stroke="none">
+        <path d="M189 198C182 125 232 107 282 107Q332 107 357 126 249 99 189 198Z" fill="url(#reflection)" opacity=".56"/>
+        <path d="M204 223Q271 273 371 230 352 256 287 256 227 255 204 223Z" fill="#9482ff" opacity=".45"/>
+        <path d="M300 111Q385 114 389 175L351 163Z" fill="url(#reflection)" opacity=".45"/>
+        <path d="M364 216Q387 204 388 172L375 174Z" fill="#a2a9ff" opacity=".42"/>
+        <g fill="#fff">
+          <use xlink:href="#spark" transform="translate(355 157) scale(.67)"/>
+          <circle cx="344" cy="144" r="2.6"/>
+        </g>
+        <g fill="#9aabff">
+          <circle cx="210" cy="184" r="2.6"/><circle cx="367" cy="183" r="2"/>
+          <use xlink:href="#spark" transform="translate(334 228) scale(.38)"/>
+        </g>
+        <!-- Face -->
+        <g fill="#87f4ff" opacity=".24">
+          <rect x="226" y="159" width="30" height="49" rx="15"/>
+          <rect x="301" y="159" width="30" height="49" rx="15"/>
+        </g>
+        <g fill="#bcfaff">
+          <rect x="231" y="163" width="20" height="40" rx="10"/>
+          <rect x="306" y="163" width="20" height="40" rx="10"/>
+        </g>
+        <path d="M240 168Q234 169 236 181M315 168Q309 169 311 181" stroke="#fff" stroke-width="5"/>
+        <path d="M265 202C269 215 289 215 293 202" stroke="#c5fbff" stroke-width="5"/>
+        <ellipse cx="223" cy="209" rx="12" ry="5.5" fill="#ff9bbf"/>
+        <ellipse cx="335" cy="209" rx="12" ry="5.5" fill="#ff9bbf"/>
+      </g>
+      <path d="M208 148Q215 135 231 129M244 124L247 123" stroke="#fff" stroke-width="9" opacity=".85"/>
+
+      <!-- Headset -->
+      <rect x="402" y="146" width="63" height="88" rx="31" fill="url(#lilac)"/>
+      <ellipse cx="442" cy="190" rx="31" ry="43" fill="url(#suit)" stroke-width="4"/>
+      <ellipse cx="443" cy="190" rx="22" ry="32" fill="url(#lilac)" stroke-width="3.5"/>
+      <path d="M443 171Q444 188 456 190 444 192 443 209 441 192 430 190 441 188 443 171" fill="white" stroke="none"/>
+      <path d="M387 257L373 265" stroke-width="6" stroke="#7866ce"/>
+    </g>
+
+    <!-- Sleeve and mission patch -->
+    <path d="M379 275C397 250 425 255 442 282 464 319 439 364 372 375L347 322Q377 309 379 287" fill="url(#suit)"/>
+    <path d="M369 360C402 349 441 327 445 295Q460 350 374 372Z" fill="#aeaef1" stroke="none"/>
+    <path d="M375 302Q389 302 398 312M370 311L377 315" stroke-width="3.2"/>
+    <circle cx="415" cy="294" r="19" stroke-width="3.4" fill="url(#lilac)"/>
+    <circle cx="415" cy="294" r="9" fill="url(#gold)" stroke="none"/>
+    <path d="M402 297C388 313 441 292 428 290" stroke="#fff" stroke-width="3"/>
+    <path d="M349 316Q376 319 383 364L365 375 330 325Z" fill="#9679fb"/>
+
+    <!-- Keyboard, hands and cover -->
+    <path d="M203 361L297 344 388 376 388 386Q388 391 378 394L313 411 144 387Z" fill="#8573de"/>
+    <path d="M209 355L304 344 389 376 309 396 144 372Z" fill="#e2ddff" stroke-width="4"/>
+    <path d="M320 367L354 377 313 386Z" fill="#6859c3" stroke-width="2.5"/>
+    <path d="M290 340C292 328 306 320 313 323 323 311 339 316 347 322 364 333 372 355 359 363 354 369 347 369 339 366Q333 376 321 369L293 363Z" fill="url(#suit)"/>
+    <path d="M312 324Q325 323 330 339M339 366L332 354M322 368L316 355" stroke-width="3.2"/>
+    <path d="M106 277Q100 257 117 258L259 275Q271 276 277 290L318 391 162 376Z" fill="#dad7ff"/>
+    <path d="M94 278Q89 264 105 265L249 282Q261 283 266 297L309 396 142 375Z" fill="url(#laptop)"/>
+    <path d="M98 277Q95 269 106 270L249 286Q258 287 261 297" stroke="#ded5ff" stroke-width="4"/>
+    <path d="M140 374L309 396 318 410 156 389Q145 388 140 374Z" fill="#b4a6ff"/>
+    <path d="M161 382L176 384M184 385L186 385" stroke-width="3"/>
+    <g transform="matrix(1 .12 .42 1 197 328)" stroke="#fafaff" stroke-width="7">
+      <path d="M-14-18L-28 0-14 18M14-18L28 0 14 18"/>
+      <path d="M0-14L3-3 12 0 3 3 0 14-3 3-12 0-3-3Z" fill="#fff" stroke="none"/>
+    </g>
+  </g>
+</svg>

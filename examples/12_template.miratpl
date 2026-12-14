@@ -1,54 +1,25 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
-<head>
-    <meta charset="UTF-8">
-    <title>$title</title>
-    <style>
-        :root { color-scheme: dark; background: #222 }
-        body { margin: 20px; }
-        h1 { color: #469649; }
-        .info, .summary { margin-top: 20px; padding: 10px; background-color: #42aa4940; border-radius: 5px; }
-        ul { list-style-type: square; padding-left: 20px; }
-        .footer { margin-top: 40px; font-size: 0.9em; color: #777; text-align: center; }
-    </style>
-</head>
-<body>
-    <h1>欢迎, $name!</h1>
-    
-    <div class="info">
-        <p>你的年龄: $age 岁</p>
-        <p>状态: ${
-          if active { "活跃" } else { "非活跃" }
-        }</p>
-        <p>注册时间: ${
-          let data = to_datetime(register_date);
-          `$(data.year) 年 $(data.month) 月 $(data.day) 日 $(data.hour):$(data.minute):$(data.second)`
-        }</p>
-    </div>
-    
-    <h2>你的分数</h2>
-    <ul>
-        ${
-          let mut html = "";
-          for score in scores {
-            html = `$html<li>${ score.subject }: ${ score.points }分</li>\n        `;
-          }
-          html
-        }
-    </ul>
-    
-    <div class="summary">
-        <p>总分: $(sum(scores::map(fn { it.points })))</p>
-        <p>平均分: ${
-          let total = sum(scores::map(fn { it.points }));
-          let count = len(scores);
-          if count > 0 { total / count } else { 0 }
-        }</p>
-    </div>
-    
-    <div class="footer">
-        <p>生成时间: $(to_iso8601())</p>
-        <p>MiraScript 模板引擎</p>
-    </div>
-</body>
+<meta charset="utf-8">
+<title>$mission</title>
+<style>
+  body { margin: 8%; background: #16162c; color: #f1efff; font: 16px/1.6 system-ui, sans-serif; }
+  main { max-width: 26rem; margin: auto; }
+  h1 { margin: 0; font-size: 2rem; }
+  ol { padding: 0; list-style: none; }
+  li { display: flex; justify-content: space-between; padding: .6em 0; border-bottom: 1px solid #444469; }
+  span { color: #86e5df; font-variant-numeric: tabular-nums; }
+</style>
+<main>
+  <h1>$mission</h1>
+  <p>$(rover)月面巡视路线 · 共 $(len(stops)) 站</p>
+  <ol>
+    ${
+      stops
+        ::map(fn { "<li>$(it.name)<span>$(it.km:.1) km</span></li>" })
+        ::join("\n    ")
+    }
+  </ol>
+  <strong>全程 $(stops[-1].km ?? 0) 公里</strong>
+</main>
 </html>

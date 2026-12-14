@@ -1,0 +1,18 @@
+// 把月球车的里程计封装成模块，外部只能通过公开函数累加里程
+mod odometer {
+  let mut meters = 0;
+
+  pub fn add(distance) {
+    if distance > 0 {
+      meters += distance;
+    }
+  }
+
+  pub fn km() { meters / 1000 }
+}
+
+for distance in [3500, 4000, 5000] {
+  odometer.add(distance);
+  debug_print("寻星号已巡视 $(odometer.km()) 公里");
+}
+odometer.km()

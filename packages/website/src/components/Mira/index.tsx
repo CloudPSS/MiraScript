@@ -1,4 +1,5 @@
 import { useId, useState, type JSX } from 'react';
+import type { OnMount } from '@monaco-editor/react';
 import type { InputMode, VmAny } from '@mirascript/mirascript';
 import type { Results as Results } from './runner';
 import { getMonacoContext, setMonacoContext } from './monaco-context';
@@ -26,6 +27,7 @@ export default function Mira({
     readOnly,
     autoRun,
     context,
+    onMount,
 }: {
     value: string;
     mode: InputMode | 'Doc';
@@ -33,6 +35,7 @@ export default function Mira({
     readOnly?: boolean;
     autoRun?: boolean;
     context?: Record<string, VmAny>;
+    onMount?: OnMount;
 }): JSX.Element {
     const lineCount = value.split('\n').length;
     const [results, setResults] = useState<Results | null>(null);
@@ -60,22 +63,29 @@ export default function Mira({
                 }}
                 onMount={(editor, monaco: typeof import('@private/monaco-editor')) => {
                     setMonacoContext(editor.getModel(), context);
+                    onMount?.(editor, monaco);
 
                     if (mode === 'Doc') {
                         return;
                     }
 
+                    // 长脚本在 Worker 中编译，返回顺序可能和运行顺序不同。
+                    let latestRun = 0;
                     editor.addAction({
                         id: 'run-mirascript',
                         label: '运行',
                         keybindings: [monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter],
-                        run: (editor) => {
-                            void import('./runner').then(async ({ runMiraScript }) => {
-                                const code = editor.getValue();
-                                const results = await runMiraScript(code, mode, getMonacoContext(editor.getModel()!));
-                                setResults(results);
-                                setResultsOutdated(code !== editor.getValue());
-                            });
+                        run: async (editor) => {
+                            const model = editor.getModel();
+                            if (!model) return;
+                            const runId = ++latestRun;
+                            const code = model.getValue();
+                            const { runMiraScript } = await import('./runner');
+                            if (runId !== latestRun || model.isDisposed()) return;
+                            const results = await runMiraScript(code, mode, getMonacoContext(model));
+                            if (runId !== latestRun || model.isDisposed()) return;
+                            setResults(results);
+                            setResultsOutdated(code !== model.getValue());
                         },
                     });
                     if (autoRun) {

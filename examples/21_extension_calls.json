@@ -1,0 +1,9 @@
+{
+  "radius": 500,
+  "stations": [
+    { "name": "北坡中继站", "meters": 500, "channels": 3 },
+    { "name": "谷底中继站", "meters": 180, "channels": 0 },
+    { "name": "东岭中继站", "meters": 250, "channels": 2 },
+    { "name": "远岫中继站", "meters": 650, "channels": 8 }
+  ]
+}

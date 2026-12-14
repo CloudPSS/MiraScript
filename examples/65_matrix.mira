@@ -1,0 +1,7 @@
+// 把月球车拍到的星图逆时针旋转 90°，每一列是一颗星的 [x, y] 坐标
+let points = [[0, 3, 3, 7], [0, 0, 4, 4]];
+let rotate = [[0, -1], [1, 0]];
+let rotated = matrix.multiply(rotate, points);
+
+// 转置后每行一颗星，便于对照旋转前后的坐标
+(before: matrix.transpose(points), after: matrix.transpose(rotated))

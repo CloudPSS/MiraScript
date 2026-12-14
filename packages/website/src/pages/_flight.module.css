@@ -1,0 +1,296 @@
+.flight {
+  --ifm-heading-color: #fff;
+  --text: #dad8f5;
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  padding-block: clamp(3rem, 5vw, 4.5rem);
+  text-align: center;
+  color: white;
+  background:
+    radial-gradient(ellipse 55% 140% at 29% 110%, #503184b0, transparent),
+    radial-gradient(ellipse 55% 150% at 93% 20%, #273675, transparent), #151535;
+
+  h2 code {
+    padding: 0;
+    color: #c9b4ff;
+    font: inherit;
+    font-family: var(--ifm-font-family-monospace);
+    background: none;
+    border: none;
+  }
+
+  > p {
+    max-width: 88%;
+    margin: 0.85rem auto 0;
+    text-wrap: balance;
+  }
+
+  /* 画面两端的近景行星。 */
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    border-radius: 50%;
+    width: clamp(18rem, 31vw, 38rem);
+    aspect-ratio: 1;
+    pointer-events: none;
+  }
+
+  &::before {
+    bottom: 0;
+    left: 0;
+    translate: -60% 66%;
+    box-shadow:
+      0 0 50px #9974ff70,
+      inset 8px -24px 62px #0b0b31,
+      inset -4px 5px 14px #e8cfff;
+    background: radial-gradient(circle at 41% 68%, #171539 51%, #7254c4 73%, #c5afff 78%);
+  }
+
+  &::after {
+    top: 0;
+    right: 0;
+    translate: 68% -75%;
+    box-shadow:
+      0 0 44px #85dfff5c,
+      inset 3px -3px 9px #bdeeff;
+    background: radial-gradient(circle at 62% 35%, #181c51 50%, #436bc2 66%, #6ee2ff 74%);
+  }
+}
+
+.stars {
+  position: absolute;
+  z-index: -2;
+  inset: -25% -10%;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='502' height='301'%3E%3Cpath fill='%23ffdb95' d='M43 112q1 10 9 11-8 1-9 11-1-10-9-11 8-1 9-11'/%3E%3Cpath fill='%23d6cdff' d='M289 24q1 7 6 8-5 1-6 8-1-7-6-8 5-1 6-8'/%3E%3Cg fill='%23e1deff'%3E%3Ccircle cx='347' cy='96' r='1.8'/%3E%3Ccircle cx='261' cy='247' r='1.4'/%3E%3Ccircle cx='166' cy='184' r='2.2'/%3E%3C/g%3E%3C/svg%3E"),
+    radial-gradient(circle, #f5f4ff99 1px, transparent 1.5px) 0 0 / 97px 79px,
+    radial-gradient(circle, #bcb2ff 1.2px, transparent 2px) 24px 34px / 163px 147px;
+  mask-image: linear-gradient(90deg, #000 12%, #0004 44%, #0004 56%, #000 88%);
+}
+
+.chart {
+  position: relative;
+  margin: 1rem auto 0;
+  width: var(--page-width);
+
+  ol {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  li {
+    display: grid;
+    align-content: center;
+    gap: 0.42rem;
+    margin: 0;
+    font: clamp(0.85rem, 1.2vw, 1.08rem)/1.5 var(--ifm-font-family-monospace);
+  }
+
+  code,
+  samp {
+    font: inherit;
+    background: none;
+    border: none;
+    padding: 0;
+    color: inherit;
+  }
+
+  code {
+    color: var(--planet);
+    font-weight: 600;
+  }
+}
+
+.track {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+.planet {
+  color: var(--planet);
+  scale: var(--zoom, 1);
+  filter: drop-shadow(0 0 11px color-mix(in srgb, var(--planet) 45%, transparent));
+}
+
+.pulse {
+  opacity: 0;
+}
+
+.trail {
+  stroke-dasharray: 1;
+  filter: drop-shadow(0 0 6px #c1aeff);
+}
+
+.rocket {
+  offset-distance: 100%;
+  offset-anchor: 0 0;
+  offset-rotate: auto;
+}
+
+.vehicle {
+  scale: var(--zoom, 1);
+}
+
+@media (max-width: 760px) {
+  .flight {
+    padding-block: 2.75rem;
+
+    &::before {
+      translate: -78% 75%;
+    }
+
+    &::after {
+      translate: 77% -79%;
+    }
+  }
+
+  .chart {
+    --zoom: 1.7;
+    --distance: 24rem;
+    width: min(19rem, 94%);
+    text-align: left;
+    margin-top: 1.6rem;
+
+    ol {
+      grid-template: repeat(4, 1fr) / 1fr;
+      height: var(--distance);
+      margin-left: 5.8rem;
+    }
+
+    li {
+      font-size: 0.96rem;
+    }
+  }
+
+  /* 将同一条航线转为纵向，四个站点仍然与每行居中对齐。 */
+  .track {
+    position: absolute;
+    top: 0;
+    left: 4.6rem;
+    width: var(--distance);
+    max-width: none;
+    rotate: 90deg;
+    transform-origin: 0 0;
+  }
+
+  .trail {
+    stroke-width: 5;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) and (animation-range: cover 20% cover 80%) {
+    .flight {
+      view-timeline-name: --flight;
+
+      &::before,
+      &::after,
+      .stars {
+        animation: drift linear both;
+        animation-timeline: --flight;
+      }
+
+      &::after {
+        animation-direction: reverse;
+      }
+    }
+
+    .trail,
+    .rocket {
+      animation: draw linear both;
+      animation-timeline: --flight;
+      animation-range: cover 19% cover 75%;
+    }
+
+    .rocket {
+      animation-name: travel;
+    }
+
+    .planet,
+    .pulse,
+    .chart li {
+      animation: arrive ease-out both;
+      animation-timeline: --flight;
+      animation-range: cover calc(var(--arrival) - 4%) cover calc(var(--arrival) + 4%);
+    }
+
+    .planet {
+      animation-name: light;
+    }
+
+    .pulse {
+      animation-name: ripple;
+      animation-range: cover var(--arrival) cover calc(var(--arrival) + 12%);
+    }
+  }
+}
+
+@keyframes drift {
+  from {
+    transform: translateY(-4rem);
+  }
+  to {
+    transform: translateY(4rem);
+  }
+}
+
+@keyframes travel {
+  from {
+    offset-distance: 0%;
+  }
+  to {
+    offset-distance: 100%;
+  }
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes light {
+  0% {
+    transform: scale(0.67);
+    opacity: 0.55;
+  }
+  70% {
+    transform: scale(1.18);
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes ripple {
+  from {
+    opacity: 1;
+    transform: scale(0.65);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.85);
+  }
+}
+
+@keyframes arrive {
+  from {
+    transform: translateY(0.72rem);
+    opacity: 0.78;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}

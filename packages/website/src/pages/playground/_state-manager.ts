@@ -1,112 +1,92 @@
-import useIsBrowser from '@docusaurus/useIsBrowser';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { InputMode } from '@mirascript/mirascript';
-import { EXAMPLES } from './_examples';
+import { EXAMPLES, type Example } from './_examples';
 import { fromUint8Array, toUint8Array } from 'js-base64';
 import { deflateSync, inflateSync } from 'fflate';
 
 /** 状态 */
 export interface State {
+    /** 当前示例，编辑源码后仍保留它的输入。 */
+    example: Example | undefined;
     /** 当前编辑器模式 */
     mode: InputMode;
     /** 当前编辑器内容 */
     source: string;
 }
 
-let getState: () => State, setState: (state: Partial<State>) => void;
+const STORAGE_PREFIX = 'mirascript-playground-state-';
+const defaultState: State = {
+    example: EXAMPLES[0],
+    mode: EXAMPLES[0]?.mode ?? 'Script',
+    source: EXAMPLES[0]?.source ?? 'debug_print("Hello, World!");',
+};
 
-const defaultCode = (await EXAMPLES[0]?.code()) || `debug_print("Hello, World!");`;
-const defaultMode: InputMode = 'Script';
-
-/** 保存 URL 到剪贴板 */
-function saveUrlToClipboard(e: KeyboardEvent): void {
-    if (!((e.ctrlKey || e.metaKey) && e.key === 's')) {
-        return;
+/** 解压分享链接中的源码。 */
+function fromHash(value: string | null): string | undefined {
+    if (!value) return undefined;
+    try {
+        return new TextDecoder().decode(inflateSync(toUint8Array(value)));
+    } catch {
+        return undefined;
     }
-
-    e.preventDefault();
-    setState({});
-    void navigator.clipboard.writeText(location.href);
 }
 
-/** 初始化状态管理器 */
-function initStateManager(canUseDOM: boolean): void {
-    const STORAGE_PREFIX = 'mirascript-playground-state-';
-    const hash = new URLSearchParams(canUseDOM ? location.hash.slice(1) : '');
-
-    const fromHash = (value: string | null): string | undefined => {
-        if (!value) return undefined;
-        try {
-            const decoded = toUint8Array(value);
-            const uncompressed = inflateSync(decoded);
-            return new TextDecoder().decode(uncompressed);
-        } catch {
-            return undefined;
-        }
+/** 从同一处恢复源码、模式和示例，避免旧分享链接带入本地的示例变量。 */
+function restoreState(): State {
+    const hash = new URLSearchParams(location.hash.slice(1));
+    const sharedSource = fromHash(hash.get('source'));
+    const shared = sharedSource !== undefined || hash.has('example');
+    const read = (key: string) => (shared ? hash.get(key) : localStorage.getItem(STORAGE_PREFIX + key));
+    const source = shared ? sharedSource : read('source');
+    const file = read('example');
+    const example = EXAMPLES.find((item) => item.file === file) ?? (source == null ? defaultState.example : undefined);
+    const mode = hash.get('mode') ?? read('mode');
+    return {
+        example,
+        mode: mode === 'Template' || mode === 'Script' ? mode : (example?.mode ?? defaultState.mode),
+        source: source ?? example?.source ?? defaultState.source,
     };
+}
 
-    const toHash = (value: string | undefined): string => {
-        if (!value) return '';
-        try {
-            const encoded = new TextEncoder().encode(value);
-            const compressed = deflateSync(encoded, { level: 9 });
-            return fromUint8Array(compressed, true);
-        } catch {
-            return '';
-        }
-    };
-
-    let mode: InputMode = canUseDOM
-        ? (hash.get('mode') as InputMode) || (localStorage.getItem(`${STORAGE_PREFIX}mode`) as InputMode) || defaultMode
-        : defaultMode;
-    let source = canUseDOM
-        ? fromHash(hash.get('source')) || localStorage.getItem(`${STORAGE_PREFIX}source`) || defaultCode
-        : defaultCode;
-
+/** 分享时只记录示例文件名，输入从同名 JSON 重新载入。 */
+function updateUrl({ example, mode, source }: State): void {
+    const hash = new URLSearchParams(location.hash.slice(1));
+    if (example) hash.set('example', example.file);
+    else hash.delete('example');
     hash.set('mode', mode);
-    hash.set('source', toHash(source));
-
-    /** 读取状态 */
-    getState = (): State => {
-        return {
-            mode,
-            source,
-        };
-    };
-
-    /** 更新状态 */
-    setState = (state: Partial<State>): void => {
-        if (state.mode != null && mode !== state.mode) {
-            mode = state.mode;
-            localStorage.setItem(`${STORAGE_PREFIX}mode`, mode);
-            hash.set('mode', mode);
-        }
-        if (state.source != null && source !== state.source) {
-            source = state.source;
-            localStorage.setItem(`${STORAGE_PREFIX}source`, source);
-            hash.set('source', toHash(source));
-        }
-        history.replaceState({}, '', `#${hash.toString()}`);
-    };
-    if (canUseDOM) {
-        // Ctrl + S 保存 URL 到剪贴板
-        globalThis.addEventListener('keydown', saveUrlToClipboard);
-    }
+    const compressed = deflateSync(new TextEncoder().encode(source), { level: 9 });
+    hash.set('source', fromUint8Array(compressed, true));
+    history.replaceState({}, '', `#${hash.toString()}`);
 }
 
 /** 演练场上下文 */
 export function usePlaygroundState(): [State, (state: Partial<State>) => void] {
-    const isBrowser = useIsBrowser();
-    const [currentState, setCurrentState] = useState<State>({ mode: defaultMode, source: defaultCode });
+    const [state, setState] = useState(defaultState);
+    const current = useRef(state);
     useEffect(() => {
-        initStateManager(isBrowser);
-        setCurrentState(getState());
-    }, [isBrowser]);
+        current.current = restoreState();
+        setState(current.current);
 
-    const setStateWrapper = (state: Partial<State>): void => {
-        setState(state);
-        setCurrentState(getState());
+        const saveUrlToClipboard = (e: KeyboardEvent): void => {
+            if (!(e.ctrlKey || e.metaKey) || e.key !== 's') return;
+            e.preventDefault();
+            updateUrl(current.current);
+            void navigator.clipboard.writeText(location.href);
+        };
+        globalThis.addEventListener('keydown', saveUrlToClipboard);
+        return () => globalThis.removeEventListener('keydown', saveUrlToClipboard);
+    }, []);
+
+    const update = (changes: Partial<State>): void => {
+        const next = { ...current.current, ...changes };
+        current.current = next;
+        setState(next);
+        if (next.example) localStorage.setItem(STORAGE_PREFIX + 'example', next.example.file);
+        else localStorage.removeItem(STORAGE_PREFIX + 'example');
+        localStorage.setItem(STORAGE_PREFIX + 'mode', next.mode);
+        localStorage.setItem(STORAGE_PREFIX + 'source', next.source);
+        updateUrl(next);
     };
 
-    return [currentState, setStateWrapper];
+    return [state, update];
 }
