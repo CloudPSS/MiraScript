@@ -56,16 +56,24 @@ function updateUrl({ example, mode, source }: State): void {
     hash.set('mode', mode);
     const compressed = deflateSync(new TextEncoder().encode(source), { level: 9 });
     hash.set('source', fromUint8Array(compressed, true));
-    history.replaceState({}, '', `#${hash.toString()}`);
+    history.replaceState(history.state, '', `#${hash.toString()}`);
 }
 
 /** 演练场上下文 */
-export function usePlaygroundState(): [State, (state: Partial<State>) => void] {
+export function usePlaygroundState(): [State, (state: Partial<State>) => void, number] {
     const [state, setState] = useState(defaultState);
+    const [revision, setRevision] = useState(0);
     const current = useRef(state);
     useEffect(() => {
         current.current = restoreState();
         setState(current.current);
+
+        // 当前标签页打开另一条分享链接（包括前进、后退）时，丢弃旧模型和运行结果。
+        const onHashChange = (): void => {
+            current.current = restoreState();
+            setState(current.current);
+            setRevision((previous) => previous + 1);
+        };
 
         const saveUrlToClipboard = (e: KeyboardEvent): void => {
             if (!(e.ctrlKey || e.metaKey) || e.key !== 's') return;
@@ -74,7 +82,11 @@ export function usePlaygroundState(): [State, (state: Partial<State>) => void] {
             void navigator.clipboard.writeText(location.href);
         };
         globalThis.addEventListener('keydown', saveUrlToClipboard);
-        return () => globalThis.removeEventListener('keydown', saveUrlToClipboard);
+        globalThis.addEventListener('hashchange', onHashChange);
+        return () => {
+            globalThis.removeEventListener('keydown', saveUrlToClipboard);
+            globalThis.removeEventListener('hashchange', onHashChange);
+        };
     }, []);
 
     const update = (changes: Partial<State>): void => {
@@ -88,5 +100,5 @@ export function usePlaygroundState(): [State, (state: Partial<State>) => void] {
         updateUrl(next);
     };
 
-    return [state, update];
+    return [state, update, revision];
 }

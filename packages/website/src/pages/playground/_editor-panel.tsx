@@ -14,13 +14,14 @@ type EditorPanelProps = {
 
 /** 编辑面板 */
 export default function EditorPanel({ setResults }: EditorPanelProps): JSX.Element {
-    const [state, setState] = usePlaygroundState();
+    const [state, setState, revision] = usePlaygroundState();
     const context = useMemo(() => globals(state.example), [state.example]);
     const lang = state.mode === 'Script' ? 'mirascript' : 'mirascript-template';
     const run = useRef<(source: string) => Promise<void>>(async () => {
         /* noop */
     });
     useEffect(() => {
+        setResults(null);
         let latestRun = 0;
         run.current = async (source: string) => {
             const id = ++latestRun;
@@ -34,7 +35,7 @@ export default function EditorPanel({ setResults }: EditorPanelProps): JSX.Eleme
         return () => {
             latestRun++;
         };
-    }, [state.mode, context, setResults]);
+    }, [state.mode, context, revision, setResults]);
     return (
         <>
             <div className={styles['editor-header']}>
@@ -47,7 +48,6 @@ export default function EditorPanel({ setResults }: EditorPanelProps): JSX.Eleme
                     onChange={(e) => {
                         const example = EXAMPLES.find((item) => item.file === e.target.value);
                         setState(example ? { example, mode: example.mode, source: example.source } : { example });
-                        setResults(null);
                     }}
                 >
                     <option value="">自定义</option>
@@ -75,7 +75,7 @@ export default function EditorPanel({ setResults }: EditorPanelProps): JSX.Eleme
                 </button>
             </div>
             <Editor
-                key={state.example?.file}
+                key={`${revision}:${state.example?.file ?? ''}`}
                 wrapperProps={{ className: styles['editor-content'] }}
                 language={lang}
                 value={state.source}
