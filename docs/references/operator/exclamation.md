@@ -6,17 +6,25 @@ title: '!'
 
 ---
 
-逻辑非：
+逻辑非的操作数必须是布尔值。
 
 ```mira
-!x; // x 必须是 boolean
+let x = false;
+!x // true
 ```
 
 ---
 
-非空断言：
+非空断言会返回原值。如果操作数为 `nil`，断言就会失败。
+
+```mira
+let sample = (mass: 0);
+sample.mass! // 0
+```
+
+下面的反例会触发非空断言错误。
 
 ```mira
 let x = nil;
-x!; // panic
+x!
 ```
