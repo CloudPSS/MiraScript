@@ -11,6 +11,11 @@ import website from '../package.json' with { type: 'json' };
 
 const DEFAULT_WHEEL_DIR = resolve(import.meta.dirname, '../../../crates/python/dist');
 const PLATFORM = 'pyemscripten_2026_0_wasm32';
+// maturin 在 wheel 文件名和元数据中使用 PEP 440 版本号，例如 0.1.93-alpha.2 对应 0.1.93a2。
+const pythonVersion = website.version
+  .replace(/-alpha\.(\d+)$/, 'a$1')
+  .replace(/-beta\.(\d+)$/, 'b$1')
+  .replace(/-rc\.(\d+)$/, 'rc$1');
 
 const websiteDir = resolve(import.meta.dirname, '..');
 const outputDir = resolve(websiteDir, 'pyodide.g.assets');
@@ -26,13 +31,13 @@ const wheelDir = resolve(override || DEFAULT_WHEEL_DIR);
  */
 function selectWheels(names, source, allowMissing = false) {
   const compiler = names.filter(
-    (name) => name.startsWith(`mirascript-${website.version}-`) && name.endsWith(`-${PLATFORM}.whl`),
+    (name) => name.startsWith(`mirascript-${pythonVersion}-`) && name.endsWith(`-${PLATFORM}.whl`),
   );
   const typing = names.filter((name) => name.startsWith('typing_extensions-') && name.endsWith('-none-any.whl'));
   if (compiler.length === 1 && typing.length === 1) return [...compiler, ...typing];
   if (allowMissing && compiler.length <= 1 && typing.length <= 1) return [];
   throw new Error(
-    `Expected one mirascript-${website.version}-*-${PLATFORM}.whl and one typing_extensions-*-none-any.whl in ${source}. ` +
+    `Expected one mirascript-${pythonVersion}-*-${PLATFORM}.whl and one typing_extensions-*-none-any.whl in ${source}. ` +
       `Found: ${names.join(', ') || 'none'}. Set MIRASCRIPT_PYODIDE_WHEELS to a directory containing both wheels.`,
   );
 }
@@ -54,9 +59,7 @@ async function stageWheels(directory) {
   }
 
   // eslint-disable-next-line no-console
-  console.warn(
-    `No matching wheels for ${website.version} in ${wheelDir}, downloading from GitHub Actions artifacts...`,
-  );
+  console.warn(`No matching wheels for ${pythonVersion} in ${wheelDir}, downloading from GitHub Actions artifacts...`);
   const artifactsUrl = 'https://nightly.link/CloudPSS/MiraScript/workflows/ci/main/website-wheels.zip';
   const res = await fetch(artifactsUrl);
   if (!res.ok) {
@@ -84,8 +87,8 @@ import ast
 from importlib.metadata import version
 from mirascript import compile
 
-if version("mirascript") != "${website.version}":
-    raise RuntimeError(f"Expected mirascript ${website.version}, got {version('mirascript')}")
+if version("mirascript") != "${pythonVersion}":
+    raise RuntimeError(f"Expected mirascript ${pythonVersion}, got {version('mirascript')}")
 
 outputs = []
 for source, mode in [('return 1 + 2;', 'script'), ('Hello ${1 + 2}', 'template')]:

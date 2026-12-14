@@ -13,7 +13,8 @@
 
 在线编辑器的 Python 源码页需要两个 wheel。构建脚本会在 `crates/python/dist` 中查找与网站
 `package.json` 版本一致的 `mirascript-<版本>-*-pyemscripten_2026_0_wasm32.whl` 和一个
-`typing_extensions-*-none-any.whl`。默认目录缺少匹配文件时，脚本会尝试下载主分支的
+`typing_extensions-*-none-any.whl`。预发布版本按 PEP 440 匹配，例如网站版本 `0.1.93-alpha.2`
+对应 wheel 版本 `0.1.93a2`。默认目录缺少匹配文件时，脚本会尝试下载主分支的
 `website-wheels` 制品。两种来源都会检查包版本，并在 Pyodide 中试编译脚本和模板。
 
 如需本地构建 wheel，可在 `crates/python` 中执行 `uv run --frozen pyodide build`，并将
