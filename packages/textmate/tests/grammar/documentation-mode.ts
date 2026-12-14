@@ -200,6 +200,30 @@ test('highlights serialized extern record values in documentation mode', (t) => 
     }
 });
 
+test('highlights unlabelled global completion values', (t) => {
+    const tokens = tokenize(
+        [
+            '\0globalThis = /* <extern Window> */ (',
+            '  window: /* <extern Window> */,',
+            '  closed: false,',
+            '  opener: nil,',
+            ')',
+            'FLAGS = (enabled: true,)',
+        ].join('\n'),
+        'mirascript-doc',
+    );
+    expectScope(t, tokens, 'globalThis', 'variable.other.mira');
+    expectScope(t, tokens, 'window', 'variable.other.property.mira');
+    expectScope(t, tokens, '/*', 'comment.block.mira', 1);
+    expectScope(t, tokens, 'extern', 'keyword.declaration.extern.mira', 1);
+    expectScope(t, tokens, 'Window', 'entity.name.type.js', 1);
+    expectScope(t, tokens, '*/', 'comment.block.mira', 1);
+    expectScope(t, tokens, 'false', 'constant.language.mira');
+    expectScope(t, tokens, 'nil', 'constant.language.mira');
+    expectScope(t, tokens, 'FLAGS', 'variable.other.constant.mira');
+    expectScope(t, tokens, 'true', 'constant.language.mira');
+});
+
 test('highlights inline and comment-only documentation tags', (t) => {
     const tokens = tokenize(
         [

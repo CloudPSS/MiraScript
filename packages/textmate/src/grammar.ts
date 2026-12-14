@@ -689,8 +689,8 @@ export function createMiraScriptDocGrammar(): LanguageRegistration {
                     { include: '#inline-parameter' },
                     { include: '#properties' },
                     { include: '#inline-label' },
-                    { include: '#binding-value' },
                     { include: '#bindings' },
+                    { include: '#binding-value' },
                     { include: '#function-signatures' },
                     { include: '#generic-types' },
                     { include: '#parameters' },
@@ -793,23 +793,9 @@ export function createMiraScriptDocGrammar(): LanguageRegistration {
             'binding-value': {
                 patterns: [
                     {
-                        begin: String.raw`${IDENTIFIER_START}(let)(\s+)(mut)(\s+)(${IDENTIFIER})(\s*)(=)`,
-                        beginCaptures: {
-                            1: { name: 'keyword.declaration.variable.mira' },
-                            3: { name: 'keyword.declaration.mutable.mira' },
-                            5: { name: 'variable.other.readwrite.mira' },
-                            7: { name: 'keyword.operator.assignment.mira' },
-                        },
-                        end: '$',
-                        patterns: [{ include: '#doc-value' }],
-                    },
-                    {
-                        begin: String.raw`${IDENTIFIER_START}(let|const)(\s+)(${IDENTIFIER})(\s*)(=)`,
-                        beginCaptures: {
-                            1: { name: 'keyword.declaration.variable.mira' },
-                            3: { name: 'variable.other.constant.mira' },
-                            5: { name: 'keyword.operator.assignment.mira' },
-                        },
+                        // Completion details can start with a bare name, so enter value mode at the assignment.
+                        begin: '(?<![!=<>])=(?![=~])',
+                        beginCaptures: { 0: { name: 'keyword.operator.assignment.mira' } },
                         end: '$',
                         patterns: [{ include: '#doc-value' }],
                     },
