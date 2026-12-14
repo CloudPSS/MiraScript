@@ -32,8 +32,8 @@ export type Results = {
 };
 
 const printOptions = { ...lib.debug_print, prefix: [] };
-let cache: { fileName: string; mode: InputMode; source: string; script: VmScript | null; il: string | null } | null =
-    null;
+let cache: { fileName: string; mode: InputMode; source: string; script: VmScript; il: string } | undefined;
+
 /** 运行 MiraScript 代码 */
 export async function runMiraScript(
     source: string,
@@ -45,35 +45,34 @@ export async function runMiraScript(
     const results: Result[] = [];
     const start = performance.now();
     const now = () => performance.now() - start;
-    const cacheHit = cache?.mode === mode && cache.source === source ? cache : null;
-    const fileName = cacheHit?.fileName ?? createFileName(mode, fileBaseName);
+    const fileName = createFileName(mode, fileBaseName);
+    const cached = cache?.fileName === fileName && cache.mode === mode && cache.source === source ? cache : null;
 
     // 编译
-    let script;
-    let il: string | null = null;
+    let script: VmScript;
+    let il: string;
     try {
-        const compiled = await compileVerbose(source, {
-            input_mode: mode,
-            diagnostic_position_encoding: 'Utf32',
-            fileName,
-            sourceMap: true,
-            pretty: true,
-        });
+        if (cached) {
+            ({ script, il } = cached);
+        } else {
+            const compiled = await compileVerbose(source, {
+                input_mode: mode,
+                diagnostic_position_encoding: 'Utf32',
+                fileName,
+                sourceMap: true,
+                pretty: true,
+            });
+            script = compiled.script;
+            il = emitIL(source, compiled.bytecode, compiled.diagnostics);
+            cache = { fileName, mode, source, script, il };
+        }
         if (trace) {
             const t = now();
             results.push({
                 type: 'trace',
-                content: [`Compilation succeeded in ${t.toFixed(2)}ms.`],
+                content: [cached ? 'Reused compiled script.' : `Compilation succeeded in ${t.toFixed(2)}ms.`],
                 timestamp: t,
             });
-        }
-        if (cacheHit) {
-            script = cacheHit.script;
-            il = cacheHit.il;
-        } else {
-            script = compiled.script;
-            il = emitIL(source, compiled.bytecode, compiled.diagnostics);
-            cache = { fileName, mode, source: source, script, il };
         }
     } catch (error) {
         results.push({
@@ -81,11 +80,6 @@ export async function runMiraScript(
             content: [error instanceof Error ? error.message : String(error)],
             timestamp: now(),
         });
-        if (!cacheHit) {
-            cache = { fileName, mode, source: source, script: null, il: null };
-        }
-    }
-    if (!script) {
         return { fileName, source, mode, javascript: null, il: null, items: results };
     }
 
