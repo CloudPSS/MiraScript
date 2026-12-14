@@ -85,7 +85,7 @@ export function usePlaygroundState(): [State, (state: Partial<State>) => void, n
         current.current = restoreState();
         setState(current.current);
 
-        // 当前标签页打开另一条分享链接（包括前进、后退）时，丢弃旧模型和运行结果。
+        // 当前标签页打开另一条分享链接（包括前进、后退）时，重置撤销历史和运行结果。
         const onHashChange = (): void => {
             current.current = restoreState();
             setState(current.current);

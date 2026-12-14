@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, type JSX } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type JSX } from 'react';
+import type { OnMount } from '@monaco-editor/react';
 import Editor from '@site/src/components/Mira/editor';
 import { setMonacoContext } from '@site/src/components/Mira/monaco-context';
 import { runMiraScript, type Results } from '@site/src/components/Mira/runner';
@@ -15,12 +16,20 @@ type EditorPanelProps = {
 /** 编辑面板 */
 export default function EditorPanel({ setResults }: EditorPanelProps): JSX.Element {
     const [state, setState, revision] = usePlaygroundState();
+    const [instance, setInstance] = useState<Parameters<OnMount>[0] | null>(null);
     const context = useMemo(() => globals(state.example), [state.example]);
     const inputChanged = state.inputVersion !== state.example?.inputVersion && (state.example?.globals || state.inputVersion);
     const lang = state.mode === 'Script' ? 'mirascript' : 'mirascript-template';
     const run = useRef<(source: string) => Promise<void>>(async () => {
         /* noop */
     });
+    useLayoutEffect(() => {
+        if (!instance) return;
+        // 复用编辑器，避免打断 Monaco 正在调度的高亮。仅在切换草稿时重置撤销栈。
+        setMonacoContext(instance.getModel(), context);
+        instance.setValue(state.source);
+        instance.setScrollTop(0);
+    }, [instance, state.example, context, revision]);
     useEffect(() => {
         setResults(null);
         let latestRun = 0;
@@ -88,7 +97,6 @@ export default function EditorPanel({ setResults }: EditorPanelProps): JSX.Eleme
                 )}
             </div>
             <Editor
-                key={`${revision}:${state.example?.file ?? ''}`}
                 wrapperProps={{ className: styles['editor-content'] }}
                 language={lang}
                 value={state.source}
@@ -99,7 +107,7 @@ export default function EditorPanel({ setResults }: EditorPanelProps): JSX.Eleme
                     minimap: { renderCharacters: false },
                 }}
                 onMount={(editor, monaco: typeof import('@private/monaco-editor')) => {
-                    setMonacoContext(editor.getModel(), context);
+                    setInstance(editor);
                     editor.addAction({
                         id: 'run-mirascript',
                         label: '运行',
@@ -107,8 +115,9 @@ export default function EditorPanel({ setResults }: EditorPanelProps): JSX.Eleme
                         run: async (editor) => run.current(editor.getValue()),
                     });
                 }}
-                onChange={(value) => {
-                    setState({ source: value ?? '' });
+                onChange={(value, event) => {
+                    // setValue 载入分享链接时不应覆盖本地草稿或改写历史记录。
+                    if (!event.isFlush) setState({ source: value ?? '' });
                 }}
             />
         </>
