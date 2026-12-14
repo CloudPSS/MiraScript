@@ -9,7 +9,7 @@
 
   @media (width <= 996px) {
     & {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
       grid-template-rows: auto 1fr auto 1fr;
       grid-template-areas:
         'editor-header'
@@ -124,6 +124,46 @@
 .output-tab-active {
   background-color: var(--ifm-color-primary) !important;
   color: var(--ifm-button-color) !important;
+}
+
+@media (width <= 480px) {
+  .panel-header {
+    padding: 8px;
+    gap: 6px;
+
+    h3,
+    label {
+      position: absolute;
+      clip-path: inset(50%);
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      overflow: hidden;
+    }
+
+    select {
+      min-width: 0;
+      width: 100%;
+    }
+
+    button {
+      white-space: nowrap;
+    }
+  }
+
+  .editor-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 5.5rem auto;
+  }
+
+  .output-tabs {
+    width: 100%;
+    justify-content: space-between;
+
+    .output-tab {
+      padding-inline: 4px;
+    }
+  }
 }
 
 .compiled-editor {
