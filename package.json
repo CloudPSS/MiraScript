@@ -1,6 +1,6 @@
 {
   "name": "mirascript",
-  "version": "0.1.105",
+  "version": "0.1.106",
   "private": true,
   "packageManager": "pnpm@12.29.0",
   "type": "module",
