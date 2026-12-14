@@ -92,9 +92,30 @@
   }
 }
 
+.editor-toolbar {
+  grid-area: editor-header;
+  background-color: var(--ifm-color-emphasis-100);
+}
+
 .editor-header {
   composes: panel-header;
-  grid-area: editor-header;
+}
+
+.input-warning {
+  padding: 0.5rem 1rem;
+  background: var(--ifm-color-warning-contrast-background);
+  color: var(--ifm-color-warning-contrast-foreground);
+  font-size: 0.85rem;
+
+  button {
+    margin-inline-start: 0.5rem;
+    font: inherit;
+    color: inherit;
+    border: 0;
+    background: transparent;
+    text-decoration: underline;
+    cursor: pointer;
+  }
 }
 
 .output-header {

@@ -16,6 +16,7 @@ type EditorPanelProps = {
 export default function EditorPanel({ setResults }: EditorPanelProps): JSX.Element {
     const [state, setState, revision] = usePlaygroundState();
     const context = useMemo(() => globals(state.example), [state.example]);
+    const inputChanged = state.inputVersion !== state.example?.inputVersion && (state.example?.globals || state.inputVersion);
     const lang = state.mode === 'Script' ? 'mirascript' : 'mirascript-template';
     const run = useRef<(source: string) => Promise<void>>(async () => {
         /* noop */
@@ -38,41 +39,53 @@ export default function EditorPanel({ setResults }: EditorPanelProps): JSX.Eleme
     }, [state.mode, context, revision, setResults]);
     return (
         <>
-            <div className={styles['editor-header']}>
-                <h3>编辑器</h3>
-                <label htmlFor="example-select">示例</label>
-                <select
-                    id="example-select"
-                    className={styles['editor-options']}
-                    value={state.example?.file ?? ''}
-                    onChange={(e) => {
-                        const example = EXAMPLES.find((item) => item.file === e.target.value);
-                        setState(example ? { example, mode: example.mode, source: example.source } : { example });
-                    }}
-                >
-                    <option value="">自定义</option>
-                    {EXAMPLES.map((example) => (
-                        <option key={example.file} value={example.file}>
-                            {example.name}
-                        </option>
-                    ))}
-                </select>
-                <label htmlFor="mode-select">模式</label>
-                <select
-                    id="mode-select"
-                    value={state.mode}
-                    className={styles['editor-options']}
-                    onChange={(e) => {
-                        const mode = e.target.value as 'Script' | 'Template';
-                        setState({ mode });
-                    }}
-                >
-                    <option value="Script">Script</option>
-                    <option value="Template">Template</option>
-                </select>
-                <button className={styles['editor-options']} onClick={() => void run.current(state.source)} title="Ctrl+Enter">
-                    运行
-                </button>
+            <div className={styles['editor-toolbar']}>
+                <div className={styles['editor-header']}>
+                    <h3>编辑器</h3>
+                    <label htmlFor="example-select">示例</label>
+                    <select
+                        id="example-select"
+                        className={styles['editor-options']}
+                        value={state.example?.file ?? ''}
+                        onChange={(e) => {
+                            const example = EXAMPLES.find((item) => item.file === e.target.value);
+                            setState(example ? { example, mode: example.mode, source: example.source } : { example });
+                        }}
+                    >
+                        <option value="">自定义</option>
+                        {EXAMPLES.map((example) => (
+                            <option key={example.file} value={example.file}>
+                                {example.name}
+                            </option>
+                        ))}
+                    </select>
+                    <label htmlFor="mode-select">模式</label>
+                    <select
+                        id="mode-select"
+                        value={state.mode}
+                        className={styles['editor-options']}
+                        onChange={(e) => {
+                            const mode = e.target.value as 'Script' | 'Template';
+                            setState({ mode });
+                        }}
+                    >
+                        <option value="Script">Script</option>
+                        <option value="Template">Template</option>
+                    </select>
+                    <button className={styles['editor-options']} onClick={() => void run.current(state.source)} title="Ctrl+Enter">
+                        运行
+                    </button>
+                </div>
+                {inputChanged && (
+                    <div role="status" className={styles['input-warning']}>
+                        {state.example
+                            ? '此草稿的示例输入可能已变化。运行时将使用当前版本，请核对变量名。'
+                            : '找不到此草稿对应的示例。已保留源码，运行时没有配套输入。'}
+                        <button type="button" onClick={() => setState({ inputVersion: state.example?.inputVersion })}>
+                            已核对
+                        </button>
+                    </div>
+                )}
             </div>
             <Editor
                 key={`${revision}:${state.example?.file ?? ''}`}
@@ -95,7 +108,7 @@ export default function EditorPanel({ setResults }: EditorPanelProps): JSX.Eleme
                     });
                 }}
                 onChange={(value) => {
-                    setState({ source: value });
+                    setState({ source: value ?? '' });
                 }}
             />
         </>

@@ -14,9 +14,19 @@ export interface Example {
     source: string;
     /** 同目录下同名 JSON 对象的顶层字段。 */
     globals?: VmRecord;
+    /** 标识配套 JSON 的内容，恢复旧草稿时用于提示输入变化。 */
+    inputVersion: string;
 }
 
 export const EXAMPLES: Example[] = [];
+
+/** 只在输入变化时提醒用户，链接本身不能注入额外的全局变量。 */
+function inputVersion(globals: VmRecord | undefined): string {
+    if (!globals) return 'none';
+    let hash = 0;
+    for (const byte of new TextEncoder().encode(JSON.stringify(globals))) hash = Math.imul(31, hash) + byte;
+    return (hash >>> 0).toString(36);
+}
 
 // 示例很小，随编辑器一起打包，切换时同步替换源码和输入。
 const files = import.meta.webpackContext('../../../../../examples/', {
@@ -47,6 +57,7 @@ for (const key of keys) {
         mode: match[3] === 'miratpl' ? 'Template' : 'Script',
         source: files(key) as string,
         globals: globals as VmRecord | undefined,
+        inputVersion: inputVersion(globals as VmRecord | undefined),
     });
 }
 
