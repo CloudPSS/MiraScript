@@ -35,7 +35,7 @@ export default function ResultItem({
     let empty = false;
     if (html) {
         // 特殊处理 HTML 输出
-        inner = <iframe srcDoc={html}></iframe>;
+        inner = <iframe title="HTML 运行结果" sandbox="" referrerPolicy="no-referrer" srcDoc={html} />;
     } else {
         const H = (item: Result['content'][number], i: number): JSX.Element | null => {
             if (typeof item === 'string') {
