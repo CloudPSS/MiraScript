@@ -39,6 +39,8 @@ async function loadPyodide(): Promise<pyodide.PyodideInterface> {
     const loader = await loadPyodideLoader();
     const pyodide = await loader();
     await pyodide.loadPackage(wheels);
+    // 部分 wheel 下载失败时 loadPackage 仍可能成功返回。确认编译器可用后再缓存实例。
+    pyodide.runPython('import ast, mirascript');
     return pyodide;
 }
 
@@ -64,17 +66,14 @@ async function generate(request: PythonSourceRequest): Promise<string> {
         namespace.set('filename', request.fileName);
         const result = pyodide.runPython(
             String.raw`
-import ast
-from mirascript import compile
-
-script, diagnostics = compile(source, input_mode=input_mode, filename=filename)
+script, diagnostics = mirascript.compile(source, input_mode=input_mode, filename=filename)
 if script is None:
     raise RuntimeError("Compilation failed:\n" + "\n".join(map(str, diagnostics)))
 if script.ast is None:
     raise RuntimeError("Compiled script does not contain a Python AST")
 ast.unparse(script.ast)
 `,
-            { globals: namespace },
+            { locals: namespace },
         ) as unknown;
         if (typeof result !== 'string') throw new TypeError('Python source generator returned a non-string value.');
         return result;
