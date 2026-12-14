@@ -57,7 +57,6 @@ export async function runMiraScript(
         } else {
             const compiled = await compileVerbose(source, {
                 input_mode: mode,
-                diagnostic_position_encoding: 'Utf32',
                 fileName,
                 sourceMap: true,
                 pretty: true,
