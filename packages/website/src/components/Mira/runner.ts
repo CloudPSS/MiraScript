@@ -136,10 +136,11 @@ export async function runMiraScript(
                 timestamp: t,
             });
         }
-        if (result != null) {
+        // 独立运行的声明或 nil 表达式也需要反馈，不给已有的日志追加空结果。
+        if (result != null || !results.some((item) => item.type === 'log')) {
             results.push({
                 type: 'result',
-                content: [{ raw: result }],
+                content: [{ raw: result ?? null }],
                 timestamp: t,
             });
         }
