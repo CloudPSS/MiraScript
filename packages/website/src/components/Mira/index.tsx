@@ -38,6 +38,7 @@ export default function Mira({
     onMount?: OnMount;
 }): JSX.Element {
     const lineCount = value.split('\n').length;
+    const [draft, setDraft] = useState(value);
     const [results, setResults] = useState<Results | null>(null);
     const [resultsOutdated, setResultsOutdated] = useState(true);
     const language = mode === 'Template' ? 'mirascript-template' : mode === 'Doc' ? 'mirascript-doc' : 'mirascript';
@@ -92,7 +93,10 @@ export default function Mira({
                         void editor.getAction('run-mirascript')?.run();
                     }
                 }}
-                onChange={() => setResultsOutdated(true)}
+                onChange={(source) => {
+                    setDraft(source ?? '');
+                    setResultsOutdated(true);
+                }}
             />
         </div>
     );
@@ -101,8 +105,8 @@ export default function Mira({
         <>
             <div className={`${styles['host']} ${hasResults ? styles['with-results'] : ''}`}>
                 {editor}
-                <pre className={styles['pre']}>
-                    <code>{value} </code>
+                <pre className={styles['pre']} aria-hidden={editor ? true : undefined}>
+                    <code>{draft} </code>
                 </pre>
             </div>
             {hasResults ? <Results results={results} outdated={resultsOutdated} /> : null}

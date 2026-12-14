@@ -114,4 +114,9 @@
   .editor-holder {
     display: none;
   }
+
+  .results-outdated::before {
+    display: block;
+    content: '代码已修改，以下为上一次运行的结果。';
+  }
 }
