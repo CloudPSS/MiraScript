@@ -1,6 +1,8 @@
 // @ts-check
+import { existsSync } from 'node:fs';
 import { cp, glob, mkdir, mkdtemp, rename, rm, writeFile } from 'node:fs/promises';
 import { isAbsolute, relative, resolve, sep } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { unzipSync } from 'fflate';
 import { loadPyodide } from 'pyodide';
@@ -111,6 +113,24 @@ async function stageRuntime(directory) {
   }
 }
 
+/**
+ * Windows 上，新写入的运行时文件可能短暂被占用。
+ * @param {string} from
+ * @param {string} to
+ */
+async function moveAssets(from, to) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      await rename(from, to);
+      return;
+    } catch (error) {
+      const code = error instanceof Error && 'code' in error && error.code;
+      if (process.platform !== 'win32' || attempt >= 3 || (code !== 'EPERM' && code !== 'EBUSY')) throw error;
+      await delay(100 * (attempt + 1));
+    }
+  }
+}
+
 // 输入目录只读。所有制品均在临时目录中验证，通过后才替换生成目录。
 const inputPath = relative(outputDir, wheelDir);
 if (inputPath !== '..' && !isAbsolute(inputPath) && !inputPath.startsWith('..' + sep)) {
@@ -123,8 +143,16 @@ try {
   await stageRuntime(stagingDir);
   // eslint-disable-next-line no-console
   console.log(`Verified Pyodide wheels: ${wheels.join(', ')}`);
-  await rm(outputDir, { recursive: true, force: true });
-  await rename(stagingDir, outputDir);
+  // 仅在新目录就位后清理旧产物，替换失败时恢复上一次可用的版本。
+  const previous = existsSync(outputDir) ? stagingDir + '.previous' : null;
+  if (previous) await moveAssets(outputDir, previous);
+  try {
+    await moveAssets(stagingDir, outputDir);
+  } catch (error) {
+    if (previous) await moveAssets(previous, outputDir);
+    throw error;
+  }
+  if (previous) await rm(previous, { recursive: true, maxRetries: 3 });
 } finally {
-  await rm(stagingDir, { recursive: true, force: true });
+  await rm(stagingDir, { recursive: true, force: true, maxRetries: 3 });
 }
