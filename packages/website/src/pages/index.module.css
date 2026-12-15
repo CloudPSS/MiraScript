@@ -1,40 +1,3 @@
-/* 只在首页调整站点导航。 */
-:global(.navbar):has(+ :global(.main-wrapper) .home) {
-  --ifm-navbar-height: 4.5rem;
-  --ifm-navbar-shadow: none;
-  --ifm-navbar-link-color: #40435e;
-  --ifm-navbar-link-hover-color: #6a4ce5;
-  --ifm-navbar-background-color: #fff;
-  --ifm-navbar-search-input-background-color: #f5f5fb;
-  --ifm-navbar-search-input-placeholder-color: #71748b;
-  border-bottom: 1px solid #867ec021;
-
-  :global(.navbar__inner) {
-    max-width: 1200px;
-    margin: 0 auto;
-  }
-
-  :global(.navbar__brand) {
-    gap: 0.2rem;
-    margin-right: clamp(1rem, 3vw, 3rem);
-    color: #1f2042;
-    letter-spacing: -0.025em;
-    font:
-      1.35rem/1 'Segoe UI',
-      Arial,
-      sans-serif;
-  }
-
-  :global(.navbar__item) {
-    font-size: 0.94rem;
-    font-weight: 500;
-  }
-
-  :global(.navbar__search-input) {
-    box-shadow: inset 0 0 0 1px #8682b329;
-  }
-}
-
 .home {
   --paper: #fff;
   --soft: #f5f4ff;
@@ -86,18 +49,6 @@
 }
 
 :global([data-theme='dark']) {
-  :global(.navbar):has(+ :global(.main-wrapper) .home) {
-    --ifm-navbar-link-color: #d8d8ed;
-    --ifm-navbar-link-hover-color: #baaaff;
-    --ifm-navbar-background-color: #16162c;
-    --ifm-navbar-search-input-background-color: #282842;
-    --ifm-navbar-search-input-placeholder-color: #c4c5df;
-
-    :global(.navbar__brand) {
-      color: #fff;
-    }
-  }
-
   .home {
     --paper: #16162c;
     --soft: #262441;
@@ -636,10 +587,6 @@
 }
 
 @media (max-width: 760px) {
-  :global(.navbar):has(+ :global(.main-wrapper) .home) {
-    --ifm-navbar-height: 3.75rem;
-  }
-
   .home {
     --page-width: min(89%, 34rem);
   }
@@ -795,25 +742,10 @@
   }
 
   @supports (animation-timeline: view()) and (animation-range: exit-crossing 100%) {
-    :global(.navbar):has(+ :global(.main-wrapper) .home)::after {
-      content: '';
-      position: absolute;
-      inset: auto 0 -1px;
-      height: 3px;
-      background: linear-gradient(90deg, #7562ff, #ab75ff 60%, #ef92bd, #ffca70);
-      transform-origin: left;
-      animation: progress linear both;
-      animation-timeline: scroll(root block);
-    }
-
     /* 用首屏本身作时间轴，前景云层保持不动。 */
     .hero {
       view-timeline-name: --launch;
-      view-timeline-inset: 4.5rem 0;
-
-      @media (max-width: 760px) {
-        view-timeline-inset: 3.75rem 0;
-      }
+      view-timeline-inset: var(--ifm-navbar-height) 0;
     }
 
     .sky,
@@ -878,15 +810,6 @@
 @keyframes hover {
   50% {
     transform: translateY(-8px);
-  }
-}
-
-@keyframes progress {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
   }
 }
 

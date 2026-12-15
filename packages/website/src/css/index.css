@@ -51,6 +51,9 @@ a[class^='skipToContent_'] {
 }
 
 :root {
+  /* 长短页面互相跳转时，避免滚动条的出现和消失挤动顶栏。 */
+  scrollbar-gutter: stable;
+
   --ifm-color-primary: #6d2eff;
   --ifm-color-primary-dark: #5810ff;
   --ifm-color-primary-darker: #4d01ff;
