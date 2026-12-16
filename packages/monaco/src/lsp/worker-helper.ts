@@ -19,20 +19,12 @@ type CacheValue = {
     readonly version: number;
     readonly result: Promise<CompileResult>;
     readonly mode: InputMode;
-    lastAccess: number;
 };
 
-const cache = new Map<CacheKey, CacheValue>();
+// VS Code 重新打开同一 URI 时也会重用版本号，缓存应随实际文档实例释放。
+const cache = new WeakMap<editor.ITextModel, CacheValue>();
 let worker: Promise<Worker> | undefined;
 let requestSequence = 0;
-
-const CACHE_MAX_AGE = 30000;
-setInterval(() => {
-    const now = Date.now();
-    for (const [key, { lastAccess }] of cache) {
-        if (now - lastAccess > CACHE_MAX_AGE) cache.delete(key);
-    }
-}, CACHE_MAX_AGE);
 
 /** 生成当前进程内唯一的请求标识。 */
 function nextRequestId(): RequestId {
@@ -123,9 +115,8 @@ export async function compile(model: editor.ITextModel): Promise<CompileResult> 
     const version = model.getVersionId();
     const mode = modeOf(model);
     const key = model.id as CacheKey;
-    const cached = cache.get(key);
+    const cached = cache.get(model);
     if (cached?.version === version && cached.mode === mode) {
-        cached.lastAccess = Date.now();
         return cached.result;
     }
 
@@ -139,10 +130,10 @@ export async function compile(model: editor.ITextModel): Promise<CompileResult> 
         const markers = await makeModelMarkers(model, compiled);
         if (markers) setModelMarkers(model, 'mirascript', markers);
     });
-    const item: CacheValue = { version, lastAccess: Date.now(), mode, result };
-    cache.set(key, item);
+    const item: CacheValue = { version, mode, result };
+    cache.set(model, item);
     result.catch(() => {
-        if (cache.get(key) === item) cache.delete(key);
+        if (cache.get(model) === item) cache.delete(model);
     });
     return result;
 }
