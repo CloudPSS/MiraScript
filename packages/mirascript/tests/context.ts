@@ -248,7 +248,7 @@ test('defineVmContextValue', (t) => {
     const ff = DefaultVmContext.get('$$FF');
     t.true(isVmFunction(ff));
     t.is((ff as VmFunction)(), 0);
-    t.is(getVmFunctionInfo(ff as VmFunction)?.fullName, `global.$$FF`);
+    t.is(getVmFunctionInfo(ff)?.fullName, `global.$$FF`);
 
     defineVmContextValue('$$FF', DefaultVmContext.get('to_string') as VmFunction, true);
     const ff2 = DefaultVmContext.get('$$FF');
