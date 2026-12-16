@@ -31,7 +31,7 @@ pub(crate) fn slice(
     let end = if exclusive || end.fract() != 0.0 || !end.is_finite() {
         end.ceil() as i64
     } else {
-        end as i64 + 1
+        (end as i64).saturating_add(1)
     }
     .clamp(0, length) as usize;
     let mut result = Vec::with_capacity(end.saturating_sub(start));
