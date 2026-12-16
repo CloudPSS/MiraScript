@@ -51,11 +51,15 @@ const withInner = (obj: VmConst | undefined, key: VmArray, keyIndex: number, val
     return result;
 };
 
-const normalizeEntries = (data: VmConst, entries: Array<VmValue | undefined>): Map<NonNullable<VmConst>, VmConst> => {
+/** 保留写入顺序的键值对。 */
+type Entry = [NonNullable<VmConst>, VmConst];
+
+const normalizeEntries = (data: VmConst, entries: Array<VmValue | undefined>): Entry[] => {
     if (entries.length % 2 !== 0) {
         throwError('Expected even number of entries', data);
     }
-    const entryData = new Map<NonNullable<VmConst>, VmConst>();
+    // 同一键的两次写入之间可能还有嵌套路径更新。
+    const entryData: Entry[] = [];
     for (let i = 0; i < entries.length; i += 2) {
         let key = entries[i]!;
         expectConst('key', key, data);
@@ -71,7 +75,7 @@ const normalizeEntries = (data: VmConst, entries: Array<VmValue | undefined>): M
             }
         }
         const value = entries[i + 1]!;
-        entryData.set(key, $El(value));
+        entryData.push([key, $El(value)]);
     }
     return entryData;
 };
