@@ -1,6 +1,7 @@
 use std::ops::{Deref, DerefMut};
 
 use crate::{
+    ReplBinding, ReplCompileResult,
     diagnostic::SourceRange,
     emitter::variable::Variable,
     parser::{ArrayElementBase, AstWalker as _, Expression, ParameterList, Pattern, Statement},
@@ -117,8 +118,8 @@ impl<'s, 'c> Emitter<'s, 'c> {
             name_range,
             scope_start..cp.range.start,
             args,
-            stmts,
-            expr,
+            (stmts, expr),
+            None,
         );
     }
     pub fn emit_fn_like(
@@ -127,8 +128,8 @@ impl<'s, 'c> Emitter<'s, 'c> {
         name_range: SourceRange,
         scope_range: SourceRange,
         args: &'s Option<ParameterList<'s>>,
-        stmts: &'s Vec<Statement<'s>>,
-        expr: &'s Option<Box<Expression<'s>>>,
+        (stmts, expr): (&'s Vec<Statement<'s>>, &'s Option<Box<Expression<'s>>>),
+        repl: Option<&mut ReplCompileResult>,
     ) {
         let arg_len = args.as_ref().map_or(1, |args| args.len());
         let mut has_var_args = false;
@@ -230,19 +231,29 @@ impl<'s, 'c> Emitter<'s, 'c> {
             }
         }
 
-        if expr.is_none() {
-            let never = self.emit_block(stmts, &None, scope_range.clone(), Register::EMPTY, None);
-            if !never {
-                // 从 block 隐式返回
-                self.op_return(scope_range.end..scope_range.end, Register::EMPTY);
-            }
+        let ret_reg = if expr.is_some() {
+            self.closures.add_reg()
         } else {
-            let ret_reg = self.closures.add_reg();
-            let never = self.emit_block(stmts, expr, scope_range.clone(), ret_reg, None);
-            if !never {
-                // 从 block 隐式返回
-                self.op_return(scope_range.end..scope_range.end, ret_reg);
-            }
+            Register::EMPTY
+        };
+        let never = self.emit_block(stmts, expr, scope_range.clone(), ret_reg, None);
+        if !never {
+            // 从 block 隐式返回
+            self.op_return(scope_range.end..scope_range.end, ret_reg);
+        }
+        if let Some(output) = repl {
+            output.implicit = !never && expr.is_none();
+            output.bindings = self
+                .scopes
+                .current()
+                .variables
+                .iter()
+                .map(|var| ReplBinding {
+                    name: var.name().to_owned(),
+                    mutable: var.mutable(),
+                    register: var.register().value(),
+                })
+                .collect();
         }
         self.op(scope_range.end..scope_range.end, OpCode::FuncEnd);
 

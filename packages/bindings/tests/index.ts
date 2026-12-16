@@ -31,6 +31,26 @@ test('getModule', async (t) => {
     }
 });
 
+test('native and WASM REPL compilation agree on bindings, bytecode and incomplete input', async (t) => {
+    const native = await napi.loadModule();
+    const fallback = await wasm.loadModule();
+    const inputs = [{ name: '总数', mutable: true }];
+    const config = { diagnostic_sourcemap: true, diagnostic_position_encoding: 'Utf16' } as const;
+    for (const source of [
+        '总数 += 1',
+        'fn add { 总数 += it; 总数 }',
+        'let [a, mut 乙] = [1, 2]',
+        'let n = 1; n + 总数',
+        'let x = ;',
+        '/* open',
+        '1 +',
+    ]) {
+        const result = native.compileReplSync(source, config, inputs);
+        const expected = fallback.compileReplSync(source, config, inputs);
+        t.deepEqual({ chunk: undefined, echo: undefined, ...result }, expected, source);
+    }
+});
+
 test('WASM range formatting preserves template literal content', async (t) => {
     const module = await wasm.loadModule();
     const expression = 'if active { "活跃" } else { "非活跃" }';

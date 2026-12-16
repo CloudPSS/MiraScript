@@ -42,17 +42,18 @@ const [keys, values] = (() => {
     return [keys.join(','), values] as const;
 })();
 
-/**
- * 从 MiraScript 编译结果源代码生成 Mirascript 脚本
- */
-export function createScript(source: ScriptInput, mode: InputMode, code: string): VmScript {
-    let script;
+/** 为生成的脚本注入 VM 操作。 */
+export function instantiate<T>(code: string): T {
     try {
         // eslint-disable-next-line @typescript-eslint/no-implied-eval, @typescript-eslint/no-unsafe-call
-        script = new Function(keys, `'use strict';\nreturn ${code}`)(...values) as VmScriptLike;
+        return new Function(keys, `'use strict';\nreturn ${code}`)(...values) as T;
         /* c8 ignore next 3 */
     } catch (error) {
         throw new Error(`Failed to create script`, { cause: error });
     }
-    return wrapScript(source, mode, script);
+}
+
+/** 从 MiraScript 编译结果源代码生成 Mirascript 脚本。 */
+export function createScript(source: ScriptInput, mode: InputMode, code: string): VmScript {
+    return wrapScript(source, mode, instantiate<VmScriptLike>(code));
 }

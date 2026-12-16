@@ -99,6 +99,57 @@ export function compileSync(script: ScriptInput, config: Config | wasm.CompileCo
         : compileImpl(wasm.compile_buffer, script, config);
 }
 
+/** REPL 外层作用域中的绑定，按位置引用。 */
+export interface ReplInput {
+    /** 标识符。 */
+    readonly name: string;
+    /** 是否允许重新赋值。 */
+    readonly mutable: boolean;
+}
+
+/** 仅供 REPL 求值使用，生成的代码需要外层绑定。 */
+export interface ReplCompileResult extends CompileResult {
+    /** 本轮顶层绑定及其寄存器编号。 */
+    readonly bindings: ReadonlyArray<ReplInput & { readonly register: number }>;
+    /** 是否需要继续输入。 */
+    readonly incomplete: boolean;
+    /** 根函数是否以隐式空返回结束。 */
+    readonly implicit: boolean;
+    /** 执行到隐式空返回时应回显的名称。 */
+    readonly echo?: string;
+}
+
+/** 编译一轮 REPL 输入。 */
+export function compileReplSync(
+    script: string,
+    config: Config | wasm.CompileConfig,
+    bindings: readonly ReplInput[],
+): ReplCompileResult {
+    const cfg = createConfig(config);
+    let result: wasm.ReplCompileResult | undefined;
+    try {
+        result = wasm.compile_repl(
+            script,
+            cfg,
+            bindings.map((b) => b.name),
+            Uint8Array.from(bindings, (b) => Number(b.mutable)),
+        );
+        const registers = result.registers();
+        const mutable = result.mutable();
+        return {
+            chunk: result.chunk(),
+            diagnostics: result.diagnostics(),
+            bindings: result.names().map((name, i) => ({ name, mutable: !!mutable[i], register: registers[i]! })),
+            incomplete: result.incomplete(),
+            implicit: result.implicit(),
+            echo: result.echo(),
+        };
+    } finally {
+        result?.free();
+        if (cfg !== config) cfg.free();
+    }
+}
+
 /** 格式化 MiraScript 源码；ranges 使用 UTF-16 绝对偏移，省略时格式化整篇文档。 */
 export function formatSync(
     source: string,

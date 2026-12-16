@@ -8,7 +8,7 @@ mod emitter;
 mod lexer;
 mod parser;
 
-pub use compile::{CompileResult, Compiler};
+pub use compile::{CompileResult, Compiler, ReplBinding, ReplCompileResult};
 pub use config::{CompileConfig, DiagnosticPositionEncoding, InputMode};
 pub use diagnostic::{
     DiagnosticCode, SerializedDiagnostics, SourceDiagnostic, SourceRange, encode_diagnostics,

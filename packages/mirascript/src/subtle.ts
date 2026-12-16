@@ -20,6 +20,7 @@ export {
 export { lib, type Lib, type VmLibOption } from './vm/lib/index.js';
 export * from './compiler/diagnostic.js';
 export { compileVerbose } from './compiler/verbose.js';
+export { ReplSession, type ReplResult } from './compiler/repl.js';
 export { emitScript } from './compiler/emit-script.js';
 export { createScript, wrapScript } from './compiler/create-script.js';
 export { BytecodeReader } from './compiler/bytecode/index.js';

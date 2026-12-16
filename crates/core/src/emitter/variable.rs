@@ -9,6 +9,8 @@ use super::opcode::Register;
 /// Represents the type of binding for a variable.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) enum BindType {
+    /// A binding from an earlier REPL input, with no declaration in this source.
+    Repl,
     /// The variable is bound by `let` statement.
     Let,
     /// The variable is bound by `let` statement with an function expression.
@@ -60,8 +62,13 @@ impl<'s> Variable<'s> {
             bind_type,
             register,
             reference: Vec::new(),
-            initialized: matches!(bind_type, |BindType::Parameter| BindType::RestParameter
-                | BindType::ItParameter),
+            initialized: matches!(
+                bind_type,
+                BindType::Repl
+                    | BindType::Parameter
+                    | BindType::RestParameter
+                    | BindType::ItParameter
+            ),
         }
     }
 
@@ -95,6 +102,7 @@ impl<'s> Variable<'s> {
 
     pub fn put_decl_ref(&self, diagnostics: &mut DiagnosticsCollector<'_, '_>) {
         let code = match self.bind_type {
+            BindType::Repl => return,
             BindType::Parameter | BindType::PatternParameter => {
                 DiagnosticCode::ParameterDeclaredHere
             }
@@ -163,6 +171,7 @@ impl<'s> Variable<'s> {
     pub fn exit(self, #[allow(unused)] diagnostics: &mut DiagnosticsCollector<'_, '_>) {
         let hint = if !self.mutable {
             match self.bind_type {
+                BindType::Repl => return,
                 BindType::Const => DiagnosticCode::LocalConst,
                 BindType::Let | BindType::Init => DiagnosticCode::LocalImmutable,
                 BindType::Func | BindType::LetFunc => DiagnosticCode::LocalFunction,
@@ -176,6 +185,7 @@ impl<'s> Variable<'s> {
             }
         } else {
             match self.bind_type {
+                BindType::Repl => return,
                 BindType::Const => DiagnosticCode::LocalConst,
                 BindType::Let | BindType::Init => DiagnosticCode::LocalMutable,
                 BindType::Func | BindType::LetFunc => DiagnosticCode::LocalFunction,

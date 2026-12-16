@@ -16,6 +16,10 @@ use crate::{
 };
 
 mod recover_token;
+mod repl;
+mod repl_input;
+
+pub use repl::{ReplBinding, ReplCompileResult};
 
 pub type CompileResult = (Option<Vec<u8>>, SerializedDiagnostics);
 
@@ -94,11 +98,19 @@ impl<'s, 'c: 's> Compiler<'s, 'c> {
     }
 
     pub fn emit(&mut self, script: &Script<'s>) -> Option<Vec<u8>> {
+        self.emit_with_environment(script, None)
+    }
+
+    fn emit_with_environment(
+        &mut self,
+        script: &Script<'s>,
+        repl: Option<emitter::ReplEnvironment<'_>>,
+    ) -> Option<Vec<u8>> {
         if self.config.diagnostic_hint {
             crate::control_flow::analyze(script, &mut self.diagnostics_collector);
         }
         // Emitting
-        let bytecode = emitter::emit(script, &mut self.diagnostics_collector);
+        let bytecode = emitter::emit(script, &mut self.diagnostics_collector, repl);
 
         let has_error = self
             .diagnostics_collector

@@ -2,7 +2,7 @@ import { OpCode } from '@mirascript/constants';
 import type { ScriptInput, TranspileOptions } from '../types.js';
 import type { IRange } from '../diagnostic.js';
 import { createSourceMap } from './sourcemap.js';
-import { SCRIPT_PREFIX, SCRIPT_PREFIX_NO_GLOBAL, type ScriptPrefix } from './constants.js';
+import { REPL_PREFIX, SCRIPT_PREFIX, SCRIPT_PREFIX_NO_GLOBAL, type ScriptPrefix } from './constants.js';
 import { BytecodeReader } from '../bytecode/index.js';
 import { createArray, toJsLiteral } from './utils.js';
 
@@ -12,11 +12,22 @@ export function emit(
     chunk: Uint8Array,
     sourcemaps: readonly IRange[],
     options: TranspileOptions,
+    repl?: ReplRegisters,
 ): string {
-    const gen = new Emitter(source, chunk, sourcemaps, options);
+    const gen = new Emitter(source, chunk, sourcemaps, options, repl);
     gen.read();
     const code = gen.codeLines.join('\n');
     return code;
+}
+
+/** REPL 的外层绑定和本轮声明分别位于第 0、1 层。仅捕获实际引用的外层绑定。 */
+interface ReplRegisters {
+    /** 实际访问过的历史绑定寄存器。 */
+    readonly outer: Set<number>;
+    /** 本轮声明的顶层寄存器，不含临时值。 */
+    readonly locals: ReadonlySet<number>;
+    /** 根函数是否以隐式空返回结束。 */
+    readonly implicit: boolean;
 }
 
 /** 代码生成 */
@@ -26,6 +37,7 @@ export class Emitter extends BytecodeReader {
         chunk: Uint8Array,
         readonly sourcemaps: readonly IRange[],
         readonly options: TranspileOptions,
+        private readonly repl?: ReplRegisters,
     ) {
         super(chunk);
         this.pretty = options.pretty ?? false;
@@ -65,6 +77,13 @@ export class Emitter extends BytecodeReader {
     private rv(i: number, level = 0): string {
         if (!i) return 'null';
         const c = this.closureCounter - level;
+        if (this.repl) {
+            if (c === 0) {
+                this.repl.outer.add(i);
+                return `outer[${i}].value`;
+            }
+            if (c === 1 && this.repl.locals.has(i)) return `locals[${i}].value`;
+        }
         return `var_${c}_${i}`;
     }
     /** Write variable */
@@ -315,6 +334,7 @@ export class Emitter extends BytecodeReader {
                 });
                 let regs = '_';
                 for (let i = 1 + argn; i < regn + 1; i++) {
+                    if (startFunc && this.repl?.locals.has(i)) continue;
                     regs += ',' + this.wv(i, -1);
                 }
                 const script = startFunc && !varg && argn === 0;
@@ -345,7 +365,15 @@ export class Emitter extends BytecodeReader {
             }
             case OpCode.Return: {
                 reg = read();
-                code = `return ${this.rv(reg)};`;
+                // 脚本末尾的隐式 return 紧邻根 FuncEnd。显式 return nil 仍须回显。
+                const implicit = this.repl?.implicit && !reg && this.codeOffset === this.codeSize - 1;
+                if (implicit) {
+                    code = 'return;';
+                } else if (reg && this.repl && this.closureCounter === 1) {
+                    code = `return $Upvalue(${this.rv(reg)});`;
+                } else {
+                    code = `return ${this.rv(reg)};`;
+                }
                 break;
             }
             case OpCode.Add:
@@ -715,7 +743,7 @@ export class Emitter extends BytecodeReader {
     read(): void {
         this.readConsts();
         this.readCode();
-        const prefix: ScriptPrefix = this.useGlobal ? SCRIPT_PREFIX : SCRIPT_PREFIX_NO_GLOBAL;
+        const prefix: ScriptPrefix = this.repl ? REPL_PREFIX : this.useGlobal ? SCRIPT_PREFIX : SCRIPT_PREFIX_NO_GLOBAL;
         this.codeLines[0] = `${prefix} ${this.codeLines[0]}`;
         this.addSourceMap(prefix);
     }

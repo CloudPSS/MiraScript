@@ -58,6 +58,62 @@ pub fn compile_sync(
     })
 }
 
+#[napi(object)]
+pub struct ReplInput {
+    pub name: String,
+    pub mutable: bool,
+}
+
+#[napi(object)]
+pub struct ReplBinding {
+    pub name: String,
+    pub mutable: bool,
+    pub register: u32,
+}
+
+#[napi(object)]
+pub struct ReplCompileResult {
+    pub chunk: Option<Uint8Array>,
+    pub diagnostics: Uint32Array,
+    pub bindings: Vec<ReplBinding>,
+    pub incomplete: bool,
+    pub implicit: bool,
+    pub echo: Option<String>,
+}
+
+#[napi]
+pub fn compile_repl_sync(
+    env: Env,
+    script: String,
+    config: Object,
+    bindings: Vec<ReplInput>,
+) -> Result<ReplCompileResult> {
+    wrap_panic(|| {
+        let config = env.from_js_value(config)?;
+        let inputs: Vec<_> = bindings
+            .iter()
+            .map(|b| (b.name.as_str(), b.mutable))
+            .collect();
+        let result = mirascript_core::Compiler::compile_repl(&script, &config, &inputs);
+        Ok(ReplCompileResult {
+            chunk: result.chunk.map(Uint8Array::new),
+            diagnostics: Uint32Array::new(result.diagnostics),
+            bindings: result
+                .bindings
+                .into_iter()
+                .map(|b| ReplBinding {
+                    name: b.name,
+                    mutable: b.mutable,
+                    register: b.register,
+                })
+                .collect(),
+            incomplete: result.incomplete,
+            implicit: result.implicit,
+            echo: result.echo,
+        })
+    })
+}
+
 pub struct Compile {
     pub script: String,
     pub config: CompileConfig,

@@ -1,110 +1,70 @@
 import { start, Recoverable } from 'node:repl';
 import { homedir } from 'node:os';
 import path from 'node:path';
-import { callbackify } from 'node:util';
 import { once } from 'node:events';
 import { isNativeError } from 'node:util/types';
-import {
-    compile,
-    CompileError,
-    createVmContext,
-    type TranspileOptions,
-    type VmAny,
-    type VmValue,
-} from '@mirascript/mirascript';
-import { DiagnosticCode, constants } from '@mirascript/mirascript/subtle';
+import styles from 'ansi-styles';
+import { getVmFunctionInfo, isVmModule, type VmAny } from '@mirascript/mirascript';
+import { constants, ReplSession, serializeRecordKey } from '@mirascript/mirascript/subtle';
 import { print } from './print.js';
-import { noColor } from './color.js';
+import { format, noColor } from './color.js';
+import { completeRepl } from './repl-completion.js';
 
-/** 检查错误 */
-function throwRecoverableError(error: unknown): never {
-    if (!(error instanceof CompileError)) throw error;
-    if (
-        error.message.includes(DiagnosticCode[DiagnosticCode.MissingCloseBrace]) ||
-        error.message.includes(DiagnosticCode[DiagnosticCode.MissingCloseBracket]) ||
-        error.message.includes(DiagnosticCode[DiagnosticCode.MissingCloseParen]) ||
-        error.message.includes(DiagnosticCode[DiagnosticCode.UnterminatedInterpolation]) ||
-        error.message.includes(DiagnosticCode[DiagnosticCode.ExpressionExpected]) ||
-        error.message.includes(DiagnosticCode[DiagnosticCode.PatternExpected]) ||
-        error.message.includes(DiagnosticCode[DiagnosticCode.UnterminatedString]) ||
-        error.message.includes(DiagnosticCode[DiagnosticCode.MissingSemicolon])
-    ) {
-        throw new Recoverable(error);
+/** 直接展示模块导出，避免把名为 valueOf 的导出当成记录转换方法调用。 */
+function printResult(value: VmAny, depth = 3): string {
+    if (isVmModule(value)) {
+        const name = format(value.toString(true), styles.magenta);
+        if (!depth) return name;
+        const fields = value.keys().map((key) => {
+            const label = format(serializeRecordKey(key), styles.whiteBright);
+            let member;
+            try {
+                member = value.get(key);
+            } catch {
+                // 提前 return 可能使模块成员未初始化。
+                return `${label}: ${format('<uninitialized>', styles.gray)}`;
+            }
+            return `${label}: ${printResult(member, depth - 1)}`;
+        });
+        return `${name} (${fields.join(', ')})`;
     }
-    throw error;
+    if (
+        typeof value === 'function' &&
+        value.name !== constants.VM_FUNCTION_ANONYMOUS_NAME &&
+        !getVmFunctionInfo(value)?.fullName
+    ) {
+        return format(`<function ${value.name}>`, styles.cyan);
+    }
+    return print(value, depth);
 }
-
-const REG_BINDING = new RegExp(
-    String.raw`^\s*(?:const|let|let\s+mut)\s+(${constants.REG_IDENTIFIER.source})\s*=\s*`,
-    'u',
-);
-const REG_MODULE = new RegExp(String.raw`^\s*mod\s+(${constants.REG_IDENTIFIER.source})\s*\{`, 'u');
 
 /** 启动 REPL */
 export async function startRepl(): Promise<void> {
-    let lastResult: VmValue = null;
-    const context = new Map<string, VmValue>();
-    const vmContext = createVmContext(
-        (key) => {
-            if (context.has(key)) {
-                return context.get(key)!;
-            }
-            if (key === '$') {
-                return lastResult;
-            }
-            return undefined;
-        },
-        () => {
-            const keys = [...context.keys()];
-            keys.push('$');
-            return keys;
-        },
-    );
-    const evaluator = async (cmd: string, fileName: string): Promise<VmAny> => {
-        const opt: TranspileOptions = { input_mode: 'Script', fileName, pretty: true, sourceMap: true };
-        try {
-            const code = cmd.replaceAll(/[\r\n]/g, '\n');
-            const bind = REG_BINDING.exec(code);
-            if (bind) {
-                const varName = bind[1]!;
-                const script = await compile(`${code};return ${varName};`, opt);
-                const result = script(vmContext);
-                context.set(varName, result);
-                return result;
-            }
-            const mod = REG_MODULE.exec(code);
-            if (mod) {
-                const modName = mod[1]!;
-                const script = await compile(`${code};return ${modName};`, opt);
-                const result = script(vmContext);
-                context.set(modName, result);
-                return result;
-            }
-
-            const script = await compile(code, opt);
-            const result = script(vmContext);
-            lastResult = result;
-            return result;
-        } catch (err) {
-            throwRecoverableError(err);
-        }
-    };
+    const session = new ReplSession();
     const repl = start({
         useColors: !noColor,
         useGlobal: false,
-        eval: callbackify(async (cmd: string, _: unknown, fileName: string) => evaluator(cmd, fileName)),
-        completer: (line: string) => {
-            const lastToken = line.split(/[\s.]+/).pop() ?? '';
-            return [vmContext.keys().filter((k) => k.startsWith(lastToken)), lastToken];
-        },
-        writer: (value: VmAny | Error) => {
-            if (value === undefined) {
-                return '';
+        ignoreUndefined: true,
+        eval(cmd, _, fileName, callback) {
+            let result;
+            try {
+                result = session.evaluate(cmd.replaceAll(/\r\n?/g, '\n'), fileName);
+            } catch (err) {
+                callback(err as Error, undefined);
+                return;
             }
+            if (result.incomplete) {
+                callback(new Recoverable(new SyntaxError('Incomplete input')), undefined);
+            } else {
+                callback(null, result.value);
+            }
+        },
+        completer: (line: string) => completeRepl(line, session),
+        writer: (value: VmAny | Error) => {
             if (isNativeError(value)) {
                 return `${value.name}: ${value.message}`;
             }
-            return print(value);
+            return printResult(value);
         },
     });
     repl.setupHistory({
@@ -114,9 +74,6 @@ export async function startRepl(): Promise<void> {
             // Ignore error if history file does not exist
         },
     });
-    repl.on('reset', () => {
-        context.clear();
-        lastResult = null;
-    });
+    repl.on('reset', () => session.clear());
     await once(repl, 'exit');
 }
