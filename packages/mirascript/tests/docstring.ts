@@ -1,7 +1,6 @@
 import test from 'ava';
 import { compile } from '@mirascript/mirascript';
-import { lib } from '@mirascript/mirascript/subtle';
-import type { VmLibOption } from '../src/vm/lib/helpers.ts';
+import { lib, type VmLibOption } from '@mirascript/mirascript/subtle';
 
 function extractExpectedOutput(example: string): string | null {
     if (!example.includes('//')) return null;
