@@ -362,6 +362,8 @@ impl<'s, 'c> Emitter<'s, 'c> {
         if let Variable(id_token) = expr {
             if let Some(id) = self.get_var_name(id_token)
                 && let Some(variable) = self.scopes.find_local_variable(id)
+                // Later operands and destructuring can write back to a mutable binding.
+                && !variable.mutable()
             {
                 let register = variable.register();
                 variable.mark_read(id_token);
