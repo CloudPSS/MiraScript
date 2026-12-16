@@ -15,6 +15,10 @@ mod api {
     #[cfg_attr(all(), cfg(any()))]
     const OMITTED: usize = 0;
 
+    #[cfg(any())]
+    #[mira(use = "second")]
+    const ALTERNATE: usize = 0;
+
     #[cfg(all())]
     #[mira(use = "second")]
     fn visible() -> usize {

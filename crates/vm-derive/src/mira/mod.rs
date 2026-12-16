@@ -10,6 +10,7 @@ use syn::{Error, Item, Result};
 use meta::{Context, Options};
 
 struct Export {
+    cfg: TokenStream,
     key: String,
     accessor: TokenStream,
     span: Span,

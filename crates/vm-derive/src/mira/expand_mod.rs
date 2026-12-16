@@ -72,22 +72,18 @@ pub fn expand(item: ItemMod, options: Options, parent: Option<&Context>) -> Resu
     let cfg = conditional_attrs(attrs);
     let hidden = format_ident!("__MiraModule_{rust_name}", span = ident.span());
     let module_name = LitStr::new(&full_name, ident.span());
-    let len = exports.len();
-    let key_matches = exports.iter().enumerate().map(|(index, export)| {
-        let key = LitStr::new(&export.key, export.span);
-        quote!(#key => ::core::option::Option::Some(#index),)
-    });
-    let index_keys = exports.iter().enumerate().map(|(index, export)| {
-        let key = LitStr::new(&export.key, export.span);
-        quote!(#index => ::core::result::Result::Ok(#key),)
-    });
-    let getters = exports.iter().enumerate().map(|(index, export)| {
-        let accessor = &export.accessor;
-        quote!(#index => ::core::result::Result::Ok(
-            ::core::convert::Into::<#krate::MiraManageable>::into(#accessor),
-        ),)
-    });
+    let conditions: Vec<_> = exports.iter().map(|export| &export.cfg).collect();
+    let keys: Vec<_> = exports
+        .iter()
+        .map(|export| LitStr::new(&export.key, export.span))
+        .collect();
+    let accessors: Vec<_> = exports.iter().map(|export| &export.accessor).collect();
+    let indices: Vec<_> = (0..exports.len())
+        .map(|index| format_ident!("ENTRY_{index}"))
+        .collect();
 
+    // Rust assigns dense discriminants after evaluating cfg. Expose them as
+    // associated constants so we can use them in patterns as well as expressions.
     let tokens = quote! {
         #(#attrs)*
         #vis #unsafety mod #ident {
@@ -97,25 +93,39 @@ pub fn expand(item: ItemMod, options: Options, parent: Option<&Context>) -> Resu
             #[allow(non_camel_case_types)]
             pub struct #hidden;
 
+            const _: () = {
+                #[allow(non_camel_case_types)]
+                enum Index {
+                    #(#conditions #indices,)*
+                    Count,
+                }
+
+                impl #hidden {
+                    const LEN: usize = Index::Count as usize;
+                    #(#conditions const #indices: usize = Index::#indices as usize;)*
+                }
+            };
+
             impl #krate::MiraModule for #hidden {
                 fn name(&self) -> &str {
                     #module_name
                 }
 
                 fn len(&self) -> usize {
-                    #len
+                    Self::LEN
                 }
 
+                #[deny(unreachable_patterns)]
                 fn index_of(&self, key: &str) -> ::core::option::Option<usize> {
                     match key {
-                        #(#key_matches)*
+                        #(#conditions #keys => ::core::option::Option::Some(Self::#indices),)*
                         _ => ::core::option::Option::None,
                     }
                 }
 
                 fn key(&self, index: usize) -> #krate::Result<&str> {
                     match index {
-                        #(#index_keys)*
+                        #(#conditions Self::#indices => ::core::result::Result::Ok(#keys),)*
                         _ => ::core::result::Result::Err(#krate::MiraError::runtime(
                             #krate::RuntimeErrorKind::MissingIndexOrField,
                         )),
@@ -129,7 +139,9 @@ pub fn expand(item: ItemMod, options: Options, parent: Option<&Context>) -> Resu
                     index: usize,
                 ) -> #krate::Result<#krate::MiraManageable> {
                     match index {
-                        #(#getters)*
+                        #(#conditions Self::#indices => ::core::result::Result::Ok(
+                            ::core::convert::Into::<#krate::MiraManageable>::into(#accessors),
+                        ),)*
                         _ => ::core::result::Result::Err(#krate::MiraError::runtime(
                             #krate::RuntimeErrorKind::MissingIndexOrField,
                         )),
@@ -153,6 +165,7 @@ pub fn expand(item: ItemMod, options: Options, parent: Option<&Context>) -> Resu
     Ok(Expanded {
         tokens,
         export: parent.map(|_| Export {
+            cfg: quote!(#(#cfg)*),
             key: export_name,
             accessor: quote!(#const_ident),
             span: ident.span(),
@@ -209,7 +222,9 @@ fn item_attrs_mut(item: &mut Item) -> Option<&mut Vec<Attribute>> {
 fn reject_duplicate_exports(exports: &[Export]) -> Result<()> {
     let mut seen = HashMap::new();
     let mut combined: Option<Error> = None;
-    for export in exports {
+    // Conditional exports can be mutually exclusive. The generated index_of
+    // match rejects duplicate keys that remain after cfg expansion.
+    for export in exports.iter().filter(|export| export.cfg.is_empty()) {
         if let Some(previous) = seen.insert(export.key.as_str(), export.span) {
             let mut error = Error::new(
                 export.span,

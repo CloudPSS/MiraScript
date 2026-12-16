@@ -28,9 +28,12 @@ pub fn expand(item: ItemConst, options: Options, _parent: &Context) -> Result<Ex
         .as_ref()
         .map(LitStr::value)
         .unwrap_or_else(|| rust_name(&ident));
+    let cfg = conditional_attrs(&item.attrs);
+    let cfg = quote!(#(#cfg)*);
     Ok(Expanded {
         tokens: item.into_token_stream(),
         export: Some(Export {
+            cfg,
             key,
             accessor: quote!(#ident),
             span: ident.span(),

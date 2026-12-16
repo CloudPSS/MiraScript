@@ -74,6 +74,7 @@ pub fn expand(item: ItemFn, options: Options, parent: Option<&Context>) -> Resul
     Ok(Expanded {
         tokens,
         export: parent.map(|_| Export {
+            cfg: quote!(#(#cfg)*),
             key: export_name,
             accessor: quote!(#const_ident),
             span: ident.span(),
