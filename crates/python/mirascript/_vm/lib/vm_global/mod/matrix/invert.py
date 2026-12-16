@@ -22,6 +22,8 @@ def invert(matrix):
     numRows, numCols = dims
     if numRows != numCols:
         _throw_error("Only square matrices can be inverted", [])
+    if any(len(row) != numCols for row in matrix):
+        _throw_error("Matrix rows must have the same length", [])
     m = matrix
 
     if numRows == 1:
@@ -42,7 +44,7 @@ def invert(matrix):
         aRow = []
         bRow = []
         for j in range(numCols):
-            aRow.append(m[i][j] if i < len(m) and j < len(m[i]) else None)
+            aRow.append(m[i][j])
             bRow.append(1 if i == j else 0)
         A.append(aRow)
         B.append(bRow)

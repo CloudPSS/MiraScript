@@ -1,7 +1,7 @@
 use crate::standard_library::required;
 use crate::{MiraError, MiraValue, Result, Runtime, RuntimeErrorKind};
 
-use super::helpers::{as_matrix, from_matrix, numeric, shape};
+use super::helpers::{as_matrix, cell, from_matrix, numeric, shape};
 use super::map_nested;
 
 pub(in crate::standard_library::module) fn invert(
@@ -24,21 +24,17 @@ pub(in crate::standard_library::module) fn invert(
     let size = dimensions[0];
     let matrix = as_matrix(call, value)?;
     if size == 1 {
-        let value = matrix
-            .first()
-            .and_then(|row| row.first())
-            .cloned()
-            .unwrap_or(MiraValue::NIL);
+        let value = cell(&matrix[0], 0);
         return from_matrix(
             call,
             vec![vec![MiraValue::number(1.0 / numeric(call, value)?)]],
         );
     }
     if size == 2 {
-        let a = numeric(call, matrix[0][0])?;
-        let b = numeric(call, matrix[0][1])?;
-        let c = numeric(call, matrix[1][0])?;
-        let d = numeric(call, matrix[1][1])?;
+        let a = numeric(call, cell(&matrix[0], 0))?;
+        let b = numeric(call, cell(&matrix[0], 1))?;
+        let c = numeric(call, cell(&matrix[1], 0))?;
+        let d = numeric(call, cell(&matrix[1], 1))?;
         let determinant = a * d - b * c;
         return from_matrix(
             call,
@@ -58,14 +54,7 @@ pub(in crate::standard_library::module) fn invert(
     let mut right = vec![vec![0.0; size]; size];
     for row in 0..size {
         for column in 0..size {
-            left[row][column] = numeric(
-                call,
-                matrix
-                    .get(row)
-                    .and_then(|row| row.get(column))
-                    .cloned()
-                    .unwrap_or(MiraValue::NIL),
-            )?;
+            left[row][column] = numeric(call, cell(&matrix[row], column))?;
             right[row][column] = if row == column { 1.0 } else { 0.0 };
         }
     }

@@ -18,6 +18,10 @@ pub(super) fn shape(runtime: &mut Runtime, value: MiraValue) -> Result<Vec<usize
     Ok(vec![rows, columns])
 }
 
+pub(super) fn cell(row: &[MiraValue], column: usize) -> MiraValue {
+    row.get(column).copied().unwrap_or(MiraValue::NIL)
+}
+
 pub(super) fn numeric(runtime: &Runtime, value: MiraValue) -> Result<f64> {
     operations::to_number(runtime, value)
 }

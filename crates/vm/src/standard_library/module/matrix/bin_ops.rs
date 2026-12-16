@@ -1,7 +1,7 @@
 use crate::standard_library::required;
 use crate::{MiraError, MiraValue, Result, Runtime, RuntimeErrorKind, operations};
 
-use super::helpers::{as_matrix, from_matrix, numeric, shape};
+use super::helpers::{as_matrix, cell, from_matrix, numeric, shape};
 
 pub(in crate::standard_library::module) fn numeric_entrywise(
     runtime: &mut Runtime,
@@ -203,15 +203,16 @@ pub(in crate::standard_library::module) fn multiply(
             let left = as_matrix(runtime, left)?;
             let right = as_matrix(runtime, right)?;
             let right_columns: Vec<Vec<_>> = (0..right_shape[1])
-                .map(|column| right.iter().map(|row| row[column]).collect())
+                .map(|column| right.iter().map(|row| cell(row, column)).collect())
                 .collect();
             let mut result = Vec::new();
             for left_row in &left {
                 let mut output = Vec::new();
                 for right_column in &right_columns {
                     let mut sum = 0.0;
-                    for (left_value, right_value) in left_row.iter().zip(right_column) {
-                        sum += numeric(runtime, *left_value)? * numeric(runtime, *right_value)?;
+                    for (index, right_value) in right_column.iter().enumerate() {
+                        sum += numeric(runtime, cell(left_row, index))?
+                            * numeric(runtime, *right_value)?;
                     }
                     output.push(MiraValue::number(sum));
                 }
@@ -228,7 +229,7 @@ pub(in crate::standard_library::module) fn multiply(
             let left = operations::iterable_array(runtime, left)?;
             let right = as_matrix(runtime, right)?;
             let right_columns: Vec<Vec<_>> = (0..right_shape[1])
-                .map(|column| right.iter().map(|row| row[column]).collect())
+                .map(|column| right.iter().map(|row| cell(row, column)).collect())
                 .collect();
             let mut result = Vec::new();
             for right_column in &right_columns {
@@ -251,8 +252,9 @@ pub(in crate::standard_library::module) fn multiply(
             let mut result = Vec::new();
             for left_row in &left {
                 let mut sum = 0.0;
-                for (left_value, right_value) in left_row.iter().zip(&right) {
-                    sum += numeric(runtime, *left_value)? * numeric(runtime, *right_value)?;
+                for (index, right_value) in right.iter().enumerate() {
+                    sum +=
+                        numeric(runtime, cell(left_row, index))? * numeric(runtime, *right_value)?;
                 }
                 result.push(MiraValue::number(sum));
             }
