@@ -86,7 +86,12 @@ async function getContextImpl(model: editor.ITextModel, clearCache: () => void):
         return DEFAULT_MONACO_CONTEXT;
     }
 }
-let cachedContext: readonly [editor.ITextModel, Promise<MonacoContext>] | null = null;
+let cachedContext: {
+    model: editor.ITextModel;
+    version: number;
+    language: string;
+    context: Promise<MonacoContext>;
+} | null = null;
 
 /** 提供编辑器 LSP 支持 */
 export abstract class Provider {
@@ -114,8 +119,14 @@ export abstract class Provider {
     }
     /** 获取执行上下文（全局变量） */
     static async getContext(model: editor.ITextModel): Promise<MonacoContext> {
-        if (cachedContext?.[0] === model) {
-            return cachedContext[1];
+        const version = model.getVersionId();
+        const language = model.getLanguageId();
+        if (
+            cachedContext?.model === model &&
+            cachedContext.version === version &&
+            cachedContext.language === language
+        ) {
+            return cachedContext.context;
         }
         const clearCache = () => {
             if (cachedContext === cache) {
@@ -123,7 +134,7 @@ export abstract class Provider {
             }
         };
         const context = getContextImpl(model, clearCache);
-        const cache = [model, context] as const;
+        const cache = { model, version, language, context };
         cachedContext = cache;
         setTimeout(clearCache, 100);
         return context;

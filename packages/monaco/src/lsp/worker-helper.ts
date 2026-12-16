@@ -18,7 +18,7 @@ import { makeModelMarkers } from './diagnostics.js';
 type CacheValue = {
     readonly version: number;
     readonly result: Promise<CompileResult>;
-    readonly mode: InputMode;
+    readonly language: string;
 };
 
 // VS Code 重新打开同一 URI 时也会重用版本号，缓存应随实际文档实例释放。
@@ -113,20 +113,20 @@ let USE_WORKER = typeof Worker === 'function';
 /** 编译并设置缓存 */
 export async function compile(model: editor.ITextModel): Promise<CompileResult> {
     const version = model.getVersionId();
-    const mode = modeOf(model);
+    const language = model.getLanguageId();
     const key = model.id as CacheKey;
     const cached = cache.get(model);
-    if (cached?.version === version && cached.mode === mode) {
+    if (cached?.version === version && cached.language === language) {
         return cached.result;
     }
 
     const script = model.getValue();
-    const request: CompileRequest = { kind: 'compile', id: nextRequestId(), key, version, script, mode };
+    const request: CompileRequest = { kind: 'compile', id: nextRequestId(), key, version, script, mode: modeOf(model) };
     const result = USE_WORKER ? compileWorker(request) : compileSync(request);
     const isCurrent = (): boolean =>
         !model.isDisposed() &&
         model.getVersionId() === version &&
-        modeOf(model) === mode &&
+        model.getLanguageId() === language &&
         cache.get(model)?.result === result;
     void result.then(async (compiled) => {
         if (!isCurrent()) return;
@@ -135,7 +135,7 @@ export async function compile(model: editor.ITextModel): Promise<CompileResult> 
         const markers = await makeModelMarkers(model, compiled);
         if (markers && isCurrent()) setModelMarkers(model, 'mirascript', markers);
     });
-    const item: CacheValue = { version, mode, result };
+    const item: CacheValue = { version, language, result };
     cache.set(model, item);
     result.catch(() => {
         if (cache.get(model) === item) cache.delete(model);

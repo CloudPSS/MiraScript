@@ -1,5 +1,6 @@
 import { setImmediate } from 'node:timers/promises';
 import test from 'ava';
+import { createVmContext } from '@mirascript/mirascript';
 import { Provider } from '@mirascript/monaco/lsp';
 import { openDocument } from './_helper.ts';
 
@@ -15,7 +16,26 @@ test('Reopening the same URI at version 1 recompiles the new document', async (t
     t.true(Boolean(current?.errors.length));
 });
 
-for (const change of ['edit', 'language change', 'disposal']) {
+test.serial('Context requests follow the document version during rapid edits', async (t) => {
+    const { model, state, batches } = openDocument('oldName');
+    const previous = Promise.withResolvers<null>();
+    const versions: number[] = [];
+    Provider.setContextProvider((document) => {
+        versions.push(document.getVersionId());
+        return document.getVersionId() === 1 ? previous.promise : createVmContext({ newName: 2 });
+    });
+    t.teardown(() => Provider.setContextProvider(undefined));
+    await Provider.getCompileResult(model);
+    state.source = 'newName';
+    state.version++;
+    await Provider.getCompileResult(model);
+    previous.resolve(null);
+    await setImmediate();
+    t.deepEqual(versions, [1, 2]);
+    t.deepEqual(batches, [[]]);
+});
+
+for (const change of ['edit', 'mirascript-template', 'plaintext', 'disposal']) {
     test.serial(`Delayed diagnostics must not be published after ${change}`, async (t) => {
         const { model, state, batches } = openDocument('missingVariable');
         const context = Promise.withResolvers<null>();
@@ -31,8 +51,8 @@ for (const change of ['edit', 'language change', 'disposal']) {
             state.source = '42';
             state.version++;
             await Provider.getCompileResult(model);
-        } else if (change === 'language change') {
-            state.language = 'mirascript-template';
+        } else if (change === 'mirascript-template' || change === 'plaintext') {
+            state.language = change;
         } else {
             state.disposed = true;
         }
