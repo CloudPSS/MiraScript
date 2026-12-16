@@ -118,9 +118,10 @@ function genericRecord(key: Type, value: Type, options: ToJSONSchemaOptionsImpl)
             additionalProperties: valueSchema,
         };
     }
+    const keyPattern = pattern.includes('|') ? `(?:${pattern})` : pattern;
     const schema: JSONSchema.Interface = {
         type: 'object',
-        patternProperties: { [`^${pattern}$`]: valueSchema },
+        patternProperties: { [`^${keyPattern}$`]: valueSchema },
         additionalProperties: options.loose,
     };
     return schema;
