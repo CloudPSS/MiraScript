@@ -2,6 +2,7 @@ from __future__ import annotations
 from typing_extensions import TYPE_CHECKING
 import math
 import re
+from decimal import Context, Decimal, ROUND_HALF_UP
 
 from ..checker import is_number
 from .string import to_string
@@ -14,19 +15,27 @@ def _format_number(num: int | float) -> str:
     if num == 0:
         return "0"
 
-    s = to_string(num)
+    value = float(num)
+    magnitude = abs(value)
+    if magnitude < 1000 and value.is_integer():
+        return str(int(value))
 
-    ps = ""
-    absVal = abs(num)
-    if absVal >= 1000 or absVal < 0.001:
-        ps1 = format(num, ".0e")
-        ps2 = format(num, ".5e")
-        ps = ps1 if len(ps1) < len(ps2) else ps2
-
+    # repr 提供可往返的最短表示，六位有效数字则从原始浮点值舍入。
+    shortest = Decimal(repr(value))
+    rounded = Context(prec=6, rounding=ROUND_HALF_UP).create_decimal_from_float(value)
+    if magnitude >= 1000 or magnitude < 0.001:
+        mantissa, exponent = format(shortest, "e").split("e")
+        scientific = mantissa.rstrip("0").rstrip(".") + "e" + exponent
+        compact = format(rounded, ".5e")
+        if len(scientific) < len(compact):
+            compact = scientific
+        if magnitude >= 1e21 or magnitude < 1e-6:
+            return compact
     else:
-        ps = format(float(num), ".6")
+        compact = format(rounded, "f")
 
-    return ps if len(ps) < len(s) else s
+    plain = format(shortest, "f").removesuffix(".0")
+    return compact if len(compact) < len(plain) else plain
 
 
 def to_format(value: VmAny, fmt: str | None = None) -> str:

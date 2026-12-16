@@ -25,6 +25,7 @@ fn check_default(x, expected) {
   t_eq(format(x, ""), expected);
   t_eq("$(x)", expected);
 }
+check_default(1e-6, "1e-6");
 check_default(987654, "987654");
 check_default(1000, "1000");
 check_default(10000, "1e+4");
@@ -32,6 +33,12 @@ check_default(123_456.789, "123456.789");
 check_default(1_234_567_890_123_456, "1.23457e+15");
 check_default(999.999_999, "1000.00");
 check_default(1.000_001, "1.00000");
+check_default(1.015_625, "1.01563");
+check_default(-1.015_625, "-1.01563");
+check_default(1.015_624_999_999_999_8, "1.01562");
+check_default(1_000_005, "1000005");
+check_default(100_000_500_000_000, "1.00001e+14");
+check_default(0.000_976_562_5, "9.76563e-4");
 check_default(0.000_123_456, "1.23456e-4");
 check_default(0.000_120_000_01, "1.20000e-4");
 check_default(-0.000_123_456, "-1.23456e-4");

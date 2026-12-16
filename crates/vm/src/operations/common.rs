@@ -25,17 +25,17 @@ pub(crate) fn format_value(
             return Ok("0".into());
         }
         let plain = number_to_string(value, false);
-        if value != 0.0 && (value.abs() >= 1000.0 || value.abs() < 0.001) {
+        let compact = if value.abs() >= 1000.0 || value.abs() < 0.001 {
             let shortest = javascript_exponent(format!("{value:e}"));
-            let precision = javascript_exponent(format!("{value:.5e}"));
-            return Ok(if shortest.len() < precision.len() {
+            let precision = javascript_exponent(six_significant_digits(value, true));
+            if shortest.len() < precision.len() {
                 shortest
             } else {
                 precision
-            });
-        }
-        let exponent = value.abs().log10().floor() as i32;
-        let compact = format!("{:.*}", (5 - exponent).max(0) as usize, value);
+            }
+        } else {
+            six_significant_digits(value, false)
+        };
         return Ok(if compact.len() < plain.len() {
             compact
         } else {
@@ -43,6 +43,30 @@ pub(crate) fn format_value(
         });
     }
     to_string(runtime, value)
+}
+
+fn six_significant_digits(value: f64, scientific: bool) -> String {
+    // Use the rounded exponent: 999.999999 becomes 1000.00.
+    let rounded = format!("{value:.5e}");
+    let exponent: i32 = rounded.split_once('e').unwrap().1.parse().unwrap();
+
+    // JS rounds exact ties away from zero, Rust rounds to even. A tie means
+    // 2 * |value| / 10^(exponent - 5) is an odd integer. Scale by the power
+    // of two exactly; multiplying by powers of five cannot change parity.
+    let scaled = libm::scalbn(value.abs(), 6 - exponent);
+    let tie = scaled % 2.0 == 1.0 && (exponent <= 5 || scaled % 5.0_f64.powi(exponent - 5) == 0.0);
+    let value = if tie {
+        value.abs().next_up().copysign(value)
+    } else {
+        value
+    };
+    if !scientific {
+        format!("{:.*}", (5 - exponent) as usize, value)
+    } else if tie {
+        format!("{value:.5e}")
+    } else {
+        rounded
+    }
 }
 
 pub(super) fn javascript_exponent(value: String) -> String {
