@@ -177,12 +177,16 @@ def test_anonymous_source_survives_in_returned_function():
 
 
 @pytest.mark.parametrize("text", ["中文", "😀", "a中😀"])
-def test_ast_uses_byte_offsets_but_diagnostics_use_character_columns(text: str):
+def test_ast_and_diagnostic_positions_use_utf8_bytes(text: str):
     source = f'let x = "{text}"; let y = foo(); x'
     script, diagnostics = mira_compile(source)
     assert script is not None and script.ast is not None
     unused = next(d for d in diagnostics if d.name == "UnusedLocalVariable")
-    assert unused.start_column == source.index("y") + 1
+    start = source.encode("utf-8").index(b"y") + 1
+    assert (unused.start_column, unused.end_column) == (start, start + 1)
+    assert f"start=(1, {start}), end=(1, {start + 1})" in repr(unused)
+    column = source.index("y") + 1
+    assert str(unused).endswith(f"at 1:{column} - 1:{column + 1}")
 
     node = next(n for n in ast.walk(script.ast) if isinstance(n, ast.Subscript))
     assert ast.get_source_segment(source, node) == "foo"
@@ -197,13 +201,36 @@ def test_native_source_map_uses_utf8_columns():
     assert SourceMapEntry(2, start, 2, start + 3) in source_map
 
 
-def test_failed_compile_preserves_character_columns():
+def test_failed_compile_displays_character_columns():
     line = '"😀中" + a.01'
     script, diagnostics = mira_compile('let a = "abc";\r\n' + line)
     assert script is None
     error = next(d for d in diagnostics if d.name == "InvalidOrdinalLiteral")
     assert error.start_line == error.end_line == 2
-    assert line[error.start_column - 1 : error.end_column - 1] == "01"
+    assert line.encode("utf-8")[error.start_column - 1 : error.end_column - 1] == b"01"
+    assert str(error).endswith("at 2:10 - 2:12")
+
+
+def test_only_str_converts_byte_columns_and_shares_source_lines():
+    encodes = 0
+
+    class Source(str):
+        def encode(self, encoding: str = "utf-8", errors: str = "strict") -> bytes:
+            nonlocal encodes
+            encodes += 1
+            return super().encode(encoding, errors)
+
+    diagnostics, _ = decode_diagnostics(
+        [1, 4, 2, 6, 1001, 2, 5, 2, 6, 1001], Source("中😀\r\n😀a")
+    )
+    first, second = diagnostics
+    assert (first.start_column, first.end_column) == (4, 6)
+    assert repr(first).endswith("start=(1, 4), end=(2, 6))")
+    assert encodes == 0
+    assert str(first).endswith("at 1:2 - 2:3")
+    assert str(second).endswith("at 2:2 - 2:3")
+    assert repr(first).endswith("start=(1, 4), end=(2, 6))")
+    assert encodes == 1
 
 
 def test_function_name_after_unicode_prefix():

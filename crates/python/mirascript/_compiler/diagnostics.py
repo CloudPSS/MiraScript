@@ -10,23 +10,35 @@ DiagnosticLevel: TypeAlias = Literal[
 
 @dataclass(frozen=True)
 class DiagnosticPosition:
-    """诊断位置"""
+    """源码位置。行号和 UTF-8 字节列号从 1 开始，结束位置不包含在范围内。"""
 
     start_line: int = field()
     """起始行号"""
     start_column: int = field()
-    """起始列号"""
+    """起始 UTF-8 字节列号"""
     end_line: int = field()
     """结束行号"""
     end_column: int = field()
-    """结束列号"""
+    """结束 UTF-8 字节列号"""
+
+
+class _DiagnosticSource:
+    """同一次编译的诊断共享源码，首次显示时才按行拆分 UTF-8 字节。"""
+
+    def __init__(self, source: str):
+        self._data: str | list[bytes] = source
+
+    def character_column(self, line: int, column: int) -> int:
+        if column == 1:
+            return column
+        if isinstance(self._data, str):
+            self._data = list(BytesIO(self._data.encode("utf-8")))
+        return len(self._data[line - 1][: column - 1].decode("utf-8")) + 1
 
 
 @dataclass(frozen=True)
 class Diagnostic(DiagnosticPosition):
-    """
-    诊断信息类
-    """
+    """字段和 repr 使用字节列号，str 显示字符列号。"""
 
     _cache: ClassVar[dict[int, tuple[str, str, str]]] = {}
 
@@ -38,6 +50,7 @@ class Diagnostic(DiagnosticPosition):
     """诊断名称"""
     message: str = field(init=False, compare=False)
     """诊断消息"""
+    _source: _DiagnosticSource | None = field(default=None, repr=False, compare=False)
 
     def __post_init__(self):
         if self.code == 12000:
@@ -69,16 +82,19 @@ class Diagnostic(DiagnosticPosition):
         return f"Diagnostic(code={self.code}, level={self.level}, name={self.name}, start={start}, end={end})"
 
     def __str__(self) -> str:
+        start, end = self.start_column, self.end_column
+        if self._source is not None:
+            start = self._source.character_column(self.start_line, start)
+            end = self._source.character_column(self.end_line, end)
         return (
             f"[{self.level}] {self.message} ({self.name}) at "
-            f"{self.start_line}:{self.start_column} - "
-            f"{self.end_line}:{self.end_column}"
+            f"{self.start_line}:{start} - {self.end_line}:{end}"
         )
 
 
 @dataclass(frozen=True)
 class SourceMapEntry(DiagnosticPosition):
-    """源映射信息，列号为从 1 开始的 UTF-8 字节位置。"""
+    """源映射信息"""
 
 
 def decode_diagnostics(
@@ -95,17 +111,7 @@ def decode_diagnostics(
     Returns:
         tuple[list[Diagnostic], list[SourceMapEntry]]: 解析后的诊断信息列表和源映射信息列表
     """
-    # 源映射直接交给 AST，只有公开诊断需要把字节列换算为字符列。
-    lines: list[bytes] | None = None
-
-    def character_column(line: int, column: int) -> int:
-        nonlocal lines
-        if source.isascii() or column == 1:
-            return column
-        if lines is None:
-            lines = list(BytesIO(source.encode("utf-8")))
-        return len(lines[line - 1][: column - 1].decode("utf-8")) + 1
-
+    diagnostic_source = None if source.isascii() else _DiagnosticSource(source)
     diagnostics_list: list[Diagnostic] = []
     source_map_list: list[SourceMapEntry] = []
     for i in range(0, len(diagnostics), 5):
@@ -123,10 +129,11 @@ def decode_diagnostics(
             diagnostics_list.append(
                 Diagnostic(
                     start_line=diagnostics[i],
-                    start_column=character_column(diagnostics[i], diagnostics[i + 1]),
+                    start_column=diagnostics[i + 1],
                     end_line=diagnostics[i + 2],
-                    end_column=character_column(diagnostics[i + 2], diagnostics[i + 3]),
+                    end_column=diagnostics[i + 3],
                     code=code,
+                    _source=diagnostic_source,
                 )
             )
     return diagnostics_list, source_map_list

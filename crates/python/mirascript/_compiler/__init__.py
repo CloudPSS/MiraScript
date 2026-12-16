@@ -27,7 +27,7 @@ def compile(
 
     Returns:
         (VmScript | None): 编译后的 Python 函数
-        list[Diagnostic]: 编译过程中产生的诊断信息
+        list[Diagnostic]: 编译过程中产生的诊断信息。列号从 1 开始，字段和 repr 使用 UTF-8 字节列，str 显示字符列。
     """
 
     from .core import Config, compile
