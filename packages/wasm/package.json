@@ -36,8 +36,10 @@
     "build": "pnpm wasm --release && tsc && rimraf lib/.gitignore",
     "clean": "rimraf dist lib"
   },
+  "dependencies": {
+    "@mirascript/constants": "workspace:~"
+  },
   "devDependencies": {
-    "@mirascript/constants": "workspace:~",
     "nodemon": "^3.1.14"
   }
 }

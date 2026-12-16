@@ -500,10 +500,11 @@ importers:
         version: 1.4.1
 
   packages/wasm:
-    devDependencies:
+    dependencies:
       '@mirascript/constants':
         specifier: workspace:~
         version: link:../constants
+    devDependencies:
       nodemon:
         specifier: ^3.1.14
         version: 3.1.14
