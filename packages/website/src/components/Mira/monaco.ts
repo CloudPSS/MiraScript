@@ -1,6 +1,6 @@
 import ExecutionEnvironment from '@docusaurus/ExecutionEnvironment';
 import type { languages, Uri } from '@private/monaco-editor';
-import { useEffect, useState } from 'react';
+import { useSyncExternalStore } from 'react';
 import { loader } from '@monaco-editor/react';
 import { registerTypeScript } from './monaco-typescript';
 import { registerMiraScript } from './monaco-mirascript';
@@ -8,7 +8,13 @@ import { registerIL } from './il/monaco';
 
 /** 加载 monaco */
 async function loadMonaco(): Promise<typeof import('@private/monaco-editor')> {
-    const monaco = await import('@private/monaco-editor');
+    // 默认入口的顶层 await 会缓存首次加载失败，分开请求以支持原地重试。
+    const { localize } = await import('@private/monaco-editor/localize');
+    await localize();
+    const [monaco] = await Promise.all([
+        import('@private/monaco-editor/main'),
+        import('@private/monaco-editor/style.css'),
+    ]);
     monaco.editor.setTheme('vs-dark');
 
     await registerMiraScript(monaco);
@@ -69,15 +75,50 @@ async function loadMonaco(): Promise<typeof import('@private/monaco-editor')> {
     return monaco;
 }
 
-const monacoModule = ExecutionEnvironment.canUseDOM ? loadMonaco() : null;
-loader.config({ monaco: monacoModule as never });
+/** null 表示正在加载。 */
+type MonacoState = typeof import('@private/monaco-editor') | 'failed' | null;
+let state: MonacoState = null;
+const listeners = new Set<() => void>();
 
-/** 使用 Monaco 编辑器 */
-export function useMonaco(): typeof import('@private/monaco-editor') | null {
-    const [monaco, setMonaco] = useState<typeof import('@private/monaco-editor') | null>(null);
-    useEffect(() => {
-        void monacoModule?.then(setMonaco);
-    }, []);
+/** 同一页面的所有示例共用一次加载和重试。 */
+function subscribe(listener: () => void): () => void {
+    listeners.add(listener);
+    return () => listeners.delete(listener);
+}
 
-    return monaco;
+/** 通知当前所有编辑器更新状态。 */
+function publish(next: MonacoState): void {
+    state = next;
+    for (const listener of listeners) listener();
+}
+
+/** 首次加载或重试 Monaco。 */
+async function initialize(): Promise<void> {
+    try {
+        const monaco = await loadMonaco();
+        // loader.init() 只会初始化一次。成功后才注册实例，避免它永久缓存失败的 Promise。
+        loader.config({ monaco });
+        publish(monaco);
+    } catch {
+        publish('failed');
+    }
+}
+
+if (ExecutionEnvironment.canUseDOM) void initialize();
+
+/** 首个重试请求开始后，其他示例同步返回加载状态。 */
+export function retryMonaco(): void {
+    if (state !== 'failed') return;
+    publish(null);
+    void initialize();
+}
+
+/** 服务端和客户端水合期间显示静态源码。 */
+export function useMonaco(): { monaco: typeof import('@private/monaco-editor') | null; failed: boolean } {
+    const current = useSyncExternalStore(
+        subscribe,
+        () => state,
+        () => null,
+    );
+    return { monaco: current === 'failed' ? null : current, failed: current === 'failed' };
 }

@@ -12,7 +12,7 @@ export default function Highlight({
     language?: 'mirascript' | 'mirascript-template' | 'mirascript-doc';
 }): JSX.Element {
     const { colorMode } = useColorMode();
-    const monaco = useMonaco();
+    const { monaco } = useMonaco();
     const [html, setHtml] = useState<string>('');
     useEffect(() => {
         if (!monaco) return;

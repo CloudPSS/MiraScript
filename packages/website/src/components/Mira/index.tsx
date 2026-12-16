@@ -4,7 +4,7 @@ import type { InputMode, VmAny } from '@mirascript/mirascript';
 import type { Results as Results } from './runner';
 import { getMonacoContext, setMonacoContext } from './monaco-context';
 import { useMonaco } from './monaco';
-import Editor from './editor';
+import Editor, { RetryEditor } from './editor';
 import styles from './index.module.css';
 import ResultItem from './result';
 
@@ -43,7 +43,8 @@ export default function Mira({
     const [resultsOutdated, setResultsOutdated] = useState(true);
     const language = mode === 'Template' ? 'mirascript-template' : mode === 'Doc' ? 'mirascript-doc' : 'mirascript';
     const path = `markdown:///${useId()}/live-editor${title ? `?title=${encodeURIComponent(title)}` : ''}`;
-    const editor = useMonaco() && (
+    const { monaco, failed } = useMonaco();
+    const editor = monaco && (
         <div className={styles['editor-holder']}>
             <Editor
                 path={path}
@@ -109,6 +110,7 @@ export default function Mira({
                     <code>{draft} </code>
                 </pre>
             </div>
+            {failed && <RetryEditor />}
             {hasResults ? <Results results={results} outdated={resultsOutdated} /> : null}
         </>
     );
