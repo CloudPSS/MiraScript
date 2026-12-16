@@ -91,10 +91,17 @@ def Mod(a, b) -> float:
 
 
 def Pow(a, b) -> float:
+    x = ToNumber(a)
+    y = ToNumber(b)
     try:
-        return math.pow(ToNumber(a), ToNumber(b))
+        return math.pow(x, y)
     except ValueError:
-        return math.nan
+        if x != 0 or y >= 0:
+            return math.nan
+    except OverflowError:
+        pass
+    # 零的负幂和溢出都返回无穷大，只有奇整数指数保留底数符号。
+    return math.copysign(math.inf, x) if y % 2 == 1 else math.inf
 
 
 # Logical operations without short-circuiting

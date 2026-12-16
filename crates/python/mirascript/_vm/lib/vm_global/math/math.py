@@ -1,6 +1,7 @@
 import math
 from random import random as _random
 
+from ....operations import Pow
 from ..._helpers import _expect_number
 
 __all__ = [
@@ -15,7 +16,7 @@ def atan2(y, x):
 
 
 def pow(x, y):
-    return math.pow(_expect_number("x", x), _expect_number("y", y))
+    return Pow(_expect_number("x", x), _expect_number("y", y))
 
 
 def random():
