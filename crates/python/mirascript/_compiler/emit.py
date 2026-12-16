@@ -2,6 +2,7 @@ from __future__ import annotations
 from typing_extensions import TYPE_CHECKING
 import ast
 import linecache
+import weakref
 
 
 from .script import VmScriptLike, wrap_vm_script, VmScript
@@ -24,6 +25,12 @@ def _filename(filename: str | None) -> str:
     return filename
 
 
+def _release_source(filename: str, entry: tuple) -> None:
+    # 显式传入相同文件名的后续编译可能已替换缓存。
+    if linecache.cache.get(filename) is entry:
+        linecache.cache.pop(filename, None)
+
+
 def emit(
     chunk: bytes,
     *,
@@ -34,6 +41,7 @@ def emit(
 ) -> VmScript | None:
     """生成代码"""
     module = None
+    anonymous = filename is None
     filename = _filename(filename)
     try:
         source_lines = source.splitlines(True)
@@ -60,12 +68,11 @@ def emit(
         exec_globals = {}
         exec(code, exec_globals)
         result: VmScriptLike = exec_globals.get("script", None)  # type: ignore
-        linecache.cache[filename] = (
-            len(source),
-            None,
-            source_lines,
-            filename,
-        )
+        entry = (len(source), None, source_lines, filename)
+        linecache.cache[filename] = entry
+        if anonymous:
+            # 返回的闭包和异常回溯会通过全局命名空间保持脚本存活。
+            weakref.finalize(result, _release_source, filename, entry)
         return wrap_vm_script(
             result, filename=filename, ast=module, source=source, input_mode=input_mode
         )
