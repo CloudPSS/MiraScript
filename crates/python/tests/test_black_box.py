@@ -54,7 +54,7 @@ def test_mira_file(mira_file: Path) -> None:
     if is_huge and SKIP_HUGE:
         pytest.skip("Skipping huge test file")
 
-    config_checkpoint(300 if is_huge else 10)
+    config_checkpoint(300 if is_huge else 30)
     try:
         if MAX_WORKERS > 0:
             with ThreadPoolExecutor(max_workers=MAX_WORKERS) as pool:
