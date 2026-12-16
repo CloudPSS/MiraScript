@@ -34,7 +34,7 @@ def compile(
 
     config = Config(input_mode=input_mode)
     bytecode, diagnostics = compile(script, config)
-    decoded_diagnostics, source_map = decode_diagnostics(diagnostics)
+    decoded_diagnostics, source_map = decode_diagnostics(diagnostics, script)
     func = (
         emit(
             bytecode,

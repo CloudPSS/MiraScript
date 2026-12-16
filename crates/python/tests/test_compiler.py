@@ -23,7 +23,7 @@ from mirascript._compiler.diagnostics import (
 )
 from mirascript._compiler.opcode import OpCode, get_opcode_name
 from mirascript._compiler.script import wrap_vm_script
-from mirascript._compiler.core import Config
+from mirascript._compiler.core import Config, compile as native_compile
 
 
 def test_compile_config():
@@ -107,7 +107,7 @@ def test_diagnostic():
 
 def test_diagnostic_decode():
     diagnostics, source_map = decode_diagnostics(
-        [1, 2, 3, 4, 1001, 10, 11, 12, 13, 12000]
+        [1, 2, 3, 4, 1001, 10, 11, 12, 13, 12000], "aaa\nbbb\nccc"
     )
     assert len(diagnostics) == 1
     assert len(source_map) == 1
@@ -177,7 +177,7 @@ def test_anonymous_source_survives_in_returned_function():
 
 
 @pytest.mark.parametrize("text", ["中文", "😀", "a中😀"])
-def test_source_map_uses_byte_offsets_only_in_python_ast(text: str):
+def test_ast_uses_byte_offsets_but_diagnostics_use_character_columns(text: str):
     source = f'let x = "{text}"; let y = foo(); x'
     script, diagnostics = mira_compile(source)
     assert script is not None and script.ast is not None
@@ -186,6 +186,24 @@ def test_source_map_uses_byte_offsets_only_in_python_ast(text: str):
 
     node = next(n for n in ast.walk(script.ast) if isinstance(n, ast.Subscript))
     assert ast.get_source_segment(source, node) == "foo"
+
+
+def test_native_source_map_uses_utf8_columns():
+    line = 'let label = "中文😀"; foo()'
+    source = "let x = 1;\r\n" + line
+    _, raw = native_compile(source, Config())
+    _, source_map = decode_diagnostics(raw, source)
+    start = line.encode("utf-8").index(b"foo") + 1
+    assert SourceMapEntry(2, start, 2, start + 3) in source_map
+
+
+def test_failed_compile_preserves_character_columns():
+    line = '"😀中" + a.01'
+    script, diagnostics = mira_compile('let a = "abc";\r\n' + line)
+    assert script is None
+    error = next(d for d in diagnostics if d.name == "InvalidOrdinalLiteral")
+    assert error.start_line == error.end_line == 2
+    assert line[error.start_column - 1 : error.end_column - 1] == "01"
 
 
 def test_function_name_after_unicode_prefix():

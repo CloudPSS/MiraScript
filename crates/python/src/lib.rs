@@ -18,7 +18,8 @@ impl Config {
     #[pyo3(signature = (**data))]
     fn new(data: Option<&Bound<'_, PyDict>>) -> PyResult<Self> {
         let mut config = CompileConfig::new();
-        config.diagnostic_position_encoding = DiagnosticPositionEncoding::Utf32;
+        // Python AST 的列偏移以 UTF-8 字节为单位。
+        config.diagnostic_position_encoding = DiagnosticPositionEncoding::Utf8;
         config.diagnostic_sourcemap = true;
         let Some(data) = data else {
             return Ok(Config { data: config });

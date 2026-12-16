@@ -1,4 +1,5 @@
 from __future__ import annotations
+from io import BytesIO
 from typing_extensions import TypeAlias, Literal, ClassVar
 from dataclasses import dataclass, field
 
@@ -77,21 +78,34 @@ class Diagnostic(DiagnosticPosition):
 
 @dataclass(frozen=True)
 class SourceMapEntry(DiagnosticPosition):
-    """源映射信息"""
+    """源映射信息，列号为从 1 开始的 UTF-8 字节位置。"""
 
 
 def decode_diagnostics(
     diagnostics: list[int],
+    source: str,
 ) -> tuple[list[Diagnostic], list[SourceMapEntry]]:
     """
     解析诊断信息
 
     Args:
         diagnostics (list[int]): 诊断信息列表，包含 [start_line, start_column, end_line, end_column, code]
+        source (str): 编译时的原始源码
 
     Returns:
         tuple[list[Diagnostic], list[SourceMapEntry]]: 解析后的诊断信息列表和源映射信息列表
     """
+    # 源映射直接交给 AST，只有公开诊断需要把字节列换算为字符列。
+    lines: list[bytes] | None = None
+
+    def character_column(line: int, column: int) -> int:
+        nonlocal lines
+        if source.isascii() or column == 1:
+            return column
+        if lines is None:
+            lines = list(BytesIO(source.encode("utf-8")))
+        return len(lines[line - 1][: column - 1].decode("utf-8")) + 1
+
     diagnostics_list: list[Diagnostic] = []
     source_map_list: list[SourceMapEntry] = []
     for i in range(0, len(diagnostics), 5):
@@ -109,9 +123,9 @@ def decode_diagnostics(
             diagnostics_list.append(
                 Diagnostic(
                     start_line=diagnostics[i],
-                    start_column=diagnostics[i + 1],
+                    start_column=character_column(diagnostics[i], diagnostics[i + 1]),
                     end_line=diagnostics[i + 2],
-                    end_column=diagnostics[i + 3],
+                    end_column=character_column(diagnostics[i + 2], diagnostics[i + 3]),
                     code=code,
                 )
             )
