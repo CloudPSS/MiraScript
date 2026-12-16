@@ -23,6 +23,7 @@ class Emitter:
         self.source_map = source_map
         self.source_map_index: int = 0
         self.source_lines = source_lines
+        self._byte_offsets: dict[int, list[int]] = {}
 
         self.func_script: ast.FunctionDef | None = None
         self.code_offset: int = 0
@@ -109,6 +110,22 @@ class Emitter:
         self.code_offset += size
         return value
 
+    def _byte_offset(self, line: int, column: int) -> int:
+        """将编译器的一基字符列号转换为 Python AST 的零基 UTF-8 字节偏移。"""
+        index = column - 1
+        if not 1 <= line <= len(self.source_lines):
+            return index
+        text = self.source_lines[line - 1]
+        if text.isascii():
+            return index
+        offsets = self._byte_offsets.get(line)
+        if offsets is None:
+            offsets = [0]
+            for char in text:
+                offsets.append(offsets[-1] + len(char.encode("utf-8")))
+            self._byte_offsets[line] = offsets
+        return offsets[index]
+
     def read_opcode(self, peek=False) -> tuple[int, bool, ASTHelper]:
         opcode_raw = self.code_data[self.code_offset]
         opcode = opcode_raw & 0x7F
@@ -123,9 +140,13 @@ class Emitter:
             if source_map_entry is None
             else ASTHelper(
                 lineno=source_map_entry.start_line,
-                col_offset=source_map_entry.start_column - 1,
+                col_offset=self._byte_offset(
+                    source_map_entry.start_line, source_map_entry.start_column
+                ),
                 end_lineno=source_map_entry.end_line,
-                end_col_offset=source_map_entry.end_column - 1,
+                end_col_offset=self._byte_offset(
+                    source_map_entry.end_line, source_map_entry.end_column
+                ),
                 source_lines=self.source_lines,
             )
         )
@@ -385,16 +406,16 @@ class Emitter:
                 func_name = self.wv(reg)
                 code = helper.func_def(func_name, args, [regs])
                 source_line = (
-                    self.source_lines[helper.lineno - 1]
-                    if helper.lineno - 1 < len(self.source_lines)
-                    else ""
+                    self.source_lines[helper.lineno - 1].encode("utf-8")
+                    if 1 <= helper.lineno <= len(self.source_lines)
+                    else b""
                 )
                 fn_decl_name = (
-                    source_line[helper.col_offset : helper.end_col_offset].strip()
-                    if helper.col_offset is not None
+                    source_line[helper.col_offset : helper.end_col_offset]
+                    .decode("utf-8")
+                    .strip()
+                    if helper.lineno == helper.end_lineno
                     and helper.end_col_offset is not None
-                    and helper.col_offset < len(source_line)
-                    and helper.end_col_offset <= len(source_line)
                     else ""
                 )
                 code.decorator_list.append(

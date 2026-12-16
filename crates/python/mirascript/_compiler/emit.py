@@ -1,4 +1,5 @@
 from __future__ import annotations
+from io import StringIO
 from typing_extensions import TYPE_CHECKING
 import ast
 import linecache
@@ -44,7 +45,8 @@ def emit(
     anonymous = filename is None
     filename = _filename(filename)
     try:
-        source_lines = source.splitlines(True)
+        # 与 Rust str::lines 一致，字符串内的 Unicode 分隔符不另起一行。
+        source_lines = list(StringIO(source))
         gen = Emitter(chunk, source_lines, source_map or [])
         gen.read()
         if gen.func_script is None:
