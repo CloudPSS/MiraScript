@@ -3,7 +3,7 @@ import fs from 'node:fs/promises';
 import { text as readText } from 'node:stream/consumers';
 import { InvalidArgumentError, program } from '@commander-js/extra-typings';
 import { loadModule } from '@mirascript/bindings/wasm';
-import { formatDiagnosticMessage, parseDiagnostics } from '@mirascript/mirascript/subtle';
+import { formatDiagnostics, parseDiagnostics } from '@mirascript/mirascript/subtle';
 
 const DEFAULT_LINE_WIDTH = 80;
 const DEFAULT_TAB_SIZE = 2;
@@ -55,8 +55,8 @@ async function format(input: string, templateMode: boolean, options: FormatterOp
     );
     const parsed = parseDiagnostics(input, result.diagnostics);
     if (parsed.errors.length > 0) {
-        for (const diagnostic of parsed.errors) {
-            console.error(formatDiagnosticMessage(diagnostic.code));
+        for (const message of formatDiagnostics(parsed.errors, input, undefined)) {
+            console.error(message);
         }
         return undefined;
     }

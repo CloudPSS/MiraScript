@@ -1,5 +1,5 @@
 import type { Writable } from 'type-fest';
-import { DIAGNOSTIC_MESSAGES, DiagnosticCode } from '@mirascript/constants';
+import { DIAGNOSTIC_MESSAGES, DiagnosticCode, type DiagnosticPositionEncoding } from '@mirascript/constants';
 import type { ScriptInput } from './types.js';
 import { isSafeInteger } from '../helpers/utils.js';
 
@@ -217,21 +217,47 @@ function formatRange(range: IRange): string {
     return `${range.startLineNumber}:${range.startColumn}-${range.endLineNumber}:${range.endColumn}`;
 }
 
+/** 按编译器使用的列编码提取源码。行号和列号均从 1 开始，右端点不含在内。 */
+function readRange(lines: string[], range: IRange, encoding?: DiagnosticPositionEncoding): string {
+    const { startLineNumber, startColumn, endLineNumber, endColumn } = range;
+    const selected = lines.slice(startLineNumber - 1, endLineNumber);
+    return selected
+        .map((line, index) => {
+            const start = index === 0 ? startColumn - 1 : 0;
+            const end = index === endLineNumber - startLineNumber ? endColumn - 1 : undefined;
+            if (encoding === 'Utf16') return line.slice(start, end);
+            if (encoding === 'Utf32') return [...line].slice(start, end).join('');
+            // 编译器默认使用 UTF-8 字节偏移。
+            const bytes = new TextEncoder().encode(line);
+            return new TextDecoder('utf-8', { ignoreBOM: true }).decode(bytes.subarray(start, end));
+        })
+        .join('\n');
+}
+
 /** 生成诊断消息的字符串 */
 export function formatDiagnostics(
     diagnostics: Iterable<SourceDiagnostic>,
     source: ScriptInput,
     fileName: string | undefined,
+    encoding?: DiagnosticPositionEncoding,
 ): string[] {
+    let lines: string[] | undefined;
+    const messageOf = ({ code, range }: SourceDiagnosticBase) =>
+        formatDiagnosticMessage(code, () => {
+            lines ??= (
+                typeof source === 'string' ? source : new TextDecoder('utf-8', { ignoreBOM: true }).decode(source)
+            ).split('\n');
+            return readRange(lines, range, encoding);
+        });
     const rangePrefix = fileName ? `${fileName}:` : '';
     const messages: string[] = [];
     for (const diagnostic of diagnostics) {
         const range = formatRange(diagnostic.range);
         const codeName = DiagnosticCode[diagnostic.code] || `Unknown`;
-        let message = getDiagnosticMessage(diagnostic.code) || `Unknown diagnostic code: ${diagnostic.code}`;
+        let message = messageOf(diagnostic);
         for (const ref of diagnostic.references) {
             const refRange = formatRange(ref.range);
-            message += `\n    (${refRange}): ${getDiagnosticMessage(ref.code)}`;
+            message += `\n    (${refRange}): ${messageOf(ref)}`;
         }
         messages.push(`  ${codeName}(${rangePrefix}${range}): ${message}`);
     }

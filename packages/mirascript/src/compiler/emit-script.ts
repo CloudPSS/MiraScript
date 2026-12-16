@@ -11,9 +11,10 @@ export class CompileError extends Error {
         source: ScriptInput,
         diagnostics: Uint32Array,
         readonly fileName: string | undefined,
+        encoding?: TranspileOptions['diagnostic_position_encoding'],
     ) {
         const parsed = parseDiagnostics(source, diagnostics);
-        const messages = formatDiagnostics(parsed.errors, source, fileName);
+        const messages = formatDiagnostics(parsed.errors, source, fileName, encoding);
         super(`Failed to compile:\n${messages.join('\n')}`);
         this.diagnostics = messages;
     }
@@ -30,7 +31,7 @@ export function emitScript(
     options: TranspileOptions,
 ): VmScript {
     if (!code) {
-        throw new CompileError(source, diagnostics, options.fileName);
+        throw new CompileError(source, diagnostics, options.fileName, options.diagnostic_position_encoding);
     }
     const sourcemaps = options.sourceMap
         ? parseDiagnostics(source, diagnostics, (c) => c === DiagnosticCode.SourceMap).sourcemaps

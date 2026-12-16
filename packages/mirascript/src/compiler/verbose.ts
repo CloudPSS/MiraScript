@@ -25,7 +25,7 @@ export async function compileVerbose(
     }
     const [bytecode, target, diagnostics] = await compileWorker(source, options);
     if (target == null) {
-        throw new CompileError(source, diagnostics, options.fileName);
+        throw new CompileError(source, diagnostics, options.fileName, options.diagnostic_position_encoding);
     }
     const script = createScript(source, options.input_mode ?? 'Script', target);
     return { script, bytecode, diagnostics };
