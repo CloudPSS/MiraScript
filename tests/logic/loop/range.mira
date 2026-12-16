@@ -23,3 +23,40 @@ for i in 1..'1' {
   count += 1;
 }
 t_eq(count, 29);
+
+let mut seq = [];
+for k in 0.2..2 {
+  seq = [..seq, k];
+}
+t_eq(seq, [0.2, 1.2]);
+
+seq = [];
+for k in 0.2..2.2 {
+  seq = [..seq, k];
+}
+t_eq(seq, [0.2, 1.2, 2.2]);
+
+seq = [];
+for k in 0.2..<2 + 0.2 {
+  seq = [..seq, k];
+}
+t_eq(seq, [0.2, 1.2]);
+
+for _ in nan..nan {
+  t_never();
+}
+for i in -inf..inf {
+  t_eq(i, -inf);
+  break;
+}
+
+// Allow empty body
+for _ in 0..<0 { }
+for _ in 0..0 { }
+
+// Allow complex range
+seq = [];
+for k in 1 + 0.25 * 2..<{ 4 * 1 } {
+  seq = [..seq, k];
+}
+t_eq(seq, [1.5, 2.5, 3.5]);

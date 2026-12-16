@@ -4,6 +4,12 @@ import path from 'node:path';
 import test from 'ava';
 import { run } from './_run.ts';
 
+test('includes the source text in diagnostic messages', async (t) => {
+    const result = await run(['format', '-'], 'let s = "中文";\r\n"🌍" + a.01');
+    t.is(result.code, 1);
+    t.regex(result.stderr, /\[01\]/);
+});
+
 test('formats stdin with width options and reports syntax errors', async (t) => {
     const formatted = await run(['format', '--line-width', '12', '-'], 'let x=[1,2,3,4];');
     t.is(formatted.code, 0);

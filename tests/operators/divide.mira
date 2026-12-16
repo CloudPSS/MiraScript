@@ -24,6 +24,8 @@ t_eq((-0) / 0, nan);
 t_eq(0 / -0, nan);
 t_eq((-0) / -0, nan);
 t_eq(nan / 1, nan);
+t_eq(nan / 0, nan);
+t_eq(nan / -0, nan);
 
 t_eq(6 / 2, 3);
 t_eq({ '8' } / { '4' }, 2);

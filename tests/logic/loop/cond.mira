@@ -23,10 +23,3 @@ t_throws(fn {
 t_throws(fn {
   while nil { }
 });
-// compile empty loops
-t_timeout(fn {
-  loop { }
-});
-t_timeout(fn {
-  while true { }
-});

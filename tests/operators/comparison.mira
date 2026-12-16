@@ -40,3 +40,11 @@ t_false('1' >= { true });
 t_true('1' < { true });
 t_false('1' > { false });
 t_true('1' <= { false });
+
+// Mixed comparisons use the same string conversion as to_string.
+t_false("2" <= v_nil);
+t_true(v_nil < "2");
+t_true(v_true > "s");
+t_true(v_false >= "false");
+t_true([1, 2] < "2");
+t_true((a: 1) <= "a: 1");

@@ -16,6 +16,12 @@ test('runs inline scripts and templates', async (t) => {
     t.is(template.stderr, '');
 });
 
+test('keeps nil variable values and falls back to text for invalid expressions', async (t) => {
+    const result = await run(['run', '-v', 'x=nil', '-v', 'y=1+', '-t', '--eval', '$(type(x))/$(y)']);
+    t.is(result.code, 0);
+    t.is(result.stdout, 'nil/1+\n');
+});
+
 test('runs scripts from stdin', async (t) => {
     const script = await run(['run', '-'], '1 + 2');
     t.is(script.code, 0);

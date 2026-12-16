@@ -17,6 +17,14 @@ t_eq(pow(2, -inf), 0);
 t_eq(pow(2, 3), 8);
 t_eq(pow(4, 0.5), 2);
 t_eq(pow(-2, 3), -8);
+t_eq(pow(0, -1), inf);
+t_eq(pow(-0, -3), -inf);
+t_eq(pow(-0, -2), inf);
+t_eq(pow(-0, -0.5), inf);
+t_eq(pow(10, 1000), inf);
+t_eq(pow(-10, 1001), -inf);
+t_eq(pow(-10, 1000), inf);
+t_eq(pow(-1, 0.5), nan);
 
 // random
 t_eq(type(random()), 'number');

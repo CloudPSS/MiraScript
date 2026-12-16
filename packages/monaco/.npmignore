@@ -1,2 +1,4 @@
 tsconfig.json
 /*.config.js
+/coverage/
+/tests/

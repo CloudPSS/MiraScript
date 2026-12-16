@@ -2,6 +2,17 @@ import test from 'ava';
 import { REG_NUMBER } from '@mirascript/constants';
 import { parse, toJSONSchema } from '@mirascript/typed';
 
+test('record key alternatives match only entire property names', (t) => {
+    for (const type of ['record<boolean, number>', 'record<"id" | boolean, number>', '(..record<boolean, number>)']) {
+        const result = toJSONSchema(parse(type));
+        const [source] = Object.keys(result.patternProperties ?? {});
+        t.truthy(source);
+        const pattern = new RegExp(source);
+        for (const key of ['true', 'false']) t.true(pattern.test(key));
+        for (const key of ['trueX', 'Xfalse', 'idX', 'XtrueY']) t.false(pattern.test(key));
+    }
+});
+
 const schema = (s: object) => ({ $schema: 'https://json-schema.org/draft/2020-12/schema', ...s });
 
 test('array JSON schema', (t) => {
@@ -62,7 +73,7 @@ test('record key-value JSON schema', (t) => {
         toJSONSchema(parse('record<"id" | "name" | boolean, boolean>')),
         schema({
             type: 'object',
-            patternProperties: { '^id|name|true|false$': { type: 'boolean' } },
+            patternProperties: { '^(?:id|name|true|false)$': { type: 'boolean' } },
             additionalProperties: false,
         }),
     );

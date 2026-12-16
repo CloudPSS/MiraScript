@@ -123,6 +123,60 @@ fn multiline_strings_do_not_accumulate_renderer_indentation() {
 }
 
 #[test]
+fn tab_indentation_only_changes_code_outside_multiline_strings() {
+    let options = FormatOptions {
+        use_spaces: false,
+        ..FormatOptions::default()
+    };
+    let source = "if true {\nlet s=`first\n    second  \n  \tthird`;\ns\n}\n";
+    let expected = "if true {\n\tlet s = `first\n    second  \n  \tthird`;\n\ts\n}\n";
+    for input in [source, expected] {
+        let output = format_document(input, &CompileConfig::default(), &options)
+            .unwrap()
+            .value
+            .unwrap();
+        assert_eq!(output, expected);
+    }
+}
+
+#[test]
+fn mixed_newlines_in_strings_survive_document_and_range_formatting() {
+    let source = "let a=1;\r\nlet s=`a\nb\r\nc\rd`;\r\n";
+    let expected = "let a = 1;\r\nlet s = `a\nb\r\nc\rd`;\r\n";
+    assert_eq!(format_source(source, 80), expected);
+    assert_eq!(format_source(expected, 80), expected);
+
+    let start = source.find("let s").unwrap();
+    let range = start..source.rfind(';').unwrap() + 1;
+    let edits = format_range(source, std::slice::from_ref(&range), 80);
+    assert_eq!(edits.len(), 1);
+    let mut formatted = source.to_owned();
+    formatted.replace_range(edits[0].range.clone(), &edits[0].text);
+    assert_eq!(formatted, "let a=1;\r\nlet s = `a\nb\r\nc\rd`;\r\n");
+}
+
+#[test]
+fn template_preserves_literal_whitespace_when_formatting_interpolations() {
+    let config = CompileConfig {
+        input_mode: InputMode::Template,
+        ..CompileConfig::default()
+    };
+    let options = FormatOptions {
+        use_spaces: false,
+        ..FormatOptions::default()
+    };
+    let source = "  header  \r\n    $(1+2)\n  tail\r";
+    let expected = "  header  \r\n    $(1 + 2)\n  tail\r";
+    for input in [source, expected] {
+        let output = format_document(input, &config, &options)
+            .unwrap()
+            .value
+            .unwrap();
+        assert_eq!(output, expected);
+    }
+}
+
+#[test]
 fn comments_before_eof_remain_on_their_own_line() {
     let source = "let value=1;\n// final note\n";
     let expected = "let value = 1;\n// final note\n";

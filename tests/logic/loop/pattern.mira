@@ -14,3 +14,16 @@ while 1 is not a {
 } else {
   t_eq(a, 12);
 }
+
+// Scope in for
+{
+  let i = 'i';
+  let r = for i in [1, 2, 3] {
+    t_eq(i::type(), 'number');
+  } else {
+    t_eq(i, 'i');
+    1
+  };
+  t_eq(r, 1);
+  t_eq(i, 'i');
+}

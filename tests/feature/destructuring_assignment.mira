@@ -1,0 +1,11 @@
+let mut xs = [1, 2, 3];
+let mut y = 0;
+[xs, y, _] = xs;
+t_eq([xs, y], [1, 2]);
+
+let mut pair = (a: 4, b: 5);
+(a: pair, b: y) = pair;
+t_eq([pair, y], [4, 5]);
+
+[xs, y] = [y, xs];
+t_eq([xs, y], [5, 1]);

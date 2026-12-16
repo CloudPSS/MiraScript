@@ -1,0 +1,8 @@
+let base = (a: (b: 0));
+t_eq(base::with('a', 1, ['a', 'b'], 2, 'a', 3), (a: 3));
+t_eq(base::with('a', 1, 'a', 3, ['a', 'b'], 2), (a: (b: 2)));
+t_eq(base, (a: (b: 0)));
+
+let path = [0, 'x'];
+t_eq([]::with(0, 1, path, 2, 0, 3), [3]);
+t_eq([]::with(path, 1, 0, 2, path, 3), [(x: 3)]);

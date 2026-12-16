@@ -1,6 +1,17 @@
 import test from 'ava';
 import { compile, compileSync } from '@mirascript/mirascript';
 
+test('diagnostics interpolate source text in the selected position encoding', (t) => {
+    const text = 'let s = "中文";\r\n"🌍中" + a.01';
+    for (const source of [text, new TextEncoder().encode(text)]) {
+        // eslint-disable-next-line unicorn/text-encoding-identifier-case -- 编译器配置枚举
+        for (const encoding of ['Utf8', 'Utf16', 'Utf32', undefined] as const) {
+            const options = encoding ? { diagnostic_position_encoding: encoding } : {};
+            t.throws(() => compileSync(source, options), { message: /\[01\]/ });
+        }
+    }
+});
+
 test('syntax error', async (t) => {
     await t.throwsAsync(compile('1+'), { message: /Failed to compile/ });
     t.throws(() => compileSync('1+'), { message: /Failed to compile/ });

@@ -16,3 +16,9 @@ t_throws(fn { 1 + { nil } });
 t_throws(fn { ({ '' } + 1) });
 t_eq({ true } + { false }, 1);
 t_eq({ '12' } + { '3.5' }, 15.5);
+
+t_eq(`${ 1 }` + 2, 3);
+t_eq({ '   1' } + { '2  ' }, 3);
+t_eq({ '1' } + { '0' }, 1);
+t_throws(fn { ({ true } + { 'World' }) });
+t_throws(fn { [1] + 2 });

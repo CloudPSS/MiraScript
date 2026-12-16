@@ -17,7 +17,26 @@
 - `lib/`：全局标准库与内置模块；
 - `e2e/`：跨多个语言特性的完整示例；
 - `harness/`：验证黑盒测试注入的上下文；
-- 文件名包含 `_huge`：大源码或大数据量压力测试。
+- `_huge.mira` 后缀：大源码或大数据量压力测试。
+
+## 新增与维护用例
+
+Rust、JavaScript 和 Python 递归收集本目录下所有 `.mira` 文件，以相对路径标识用例。
+Rust 格式化器还会检查每个脚本已按默认选项格式化。增删文件后核对 Rust 测试清单，
+确保编译期枚举的脚本与磁盘一致。宿主 API、编辑器、诊断和构建行为在相应包中测试。
+
+- 新增断言前检查已有专项用例。保留前置状态、作用域或执行路径不同的对照组。
+- 按失效原因拆分文件，避免首个失败掩盖其他独立问题。寄存器回归保留触发问题的作用域。
+- 每个超时场景独占一个文件，将 `t_timeout` 放在末尾。正常返回和普通 VM 错误均不算超时。
+- JavaScript 在有无 extern 两种环境分别执行编译和重新加载的脚本。Python 默认同时验证主线程与工作线程。
+- 完整验证时不设置 `SKIP_HUGE`。在仓库根目录运行以下命令，使用当前源码重新构建过的绑定。
+
+```sh
+cargo test -p mirascript-vm --test black_box
+cargo test -p mirascript-core --test format_e2e
+pnpm --filter @mirascript/mirascript exec ava 'tests/black-box/*.ts'
+uv run --directory crates/python --frozen pytest tests/test_black_box.py
+```
 
 ## 黑盒测试上下文
 
@@ -61,3 +80,5 @@ let v_extern_another = /* 另一个外部对象 */;
 测试上下文的注入逻辑可参考：
 
 - `packages/mirascript/tests/black-box/_run.ts`
+- `crates/vm/tests/black_box/`
+- `crates/python/tests/black_box.py`

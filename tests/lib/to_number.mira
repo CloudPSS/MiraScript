@@ -41,6 +41,8 @@ t_throws(fn { to_number(nil) });
 
 t_throws(fn { to_number('') });
 t_throws(fn { to_number('  ') });
+t_throws(fn { to_number('+') });
+t_throws(fn { to_number(' - ') });
 t_throws(fn { to_number('-+0') });
 t_throws(fn { to_number('+ 1.0') });
 t_throws(fn { to_number('112_334') });
@@ -80,6 +82,8 @@ t_throws(fn { to_number(fn { }) });
 
 t_eq(to_number(nil, 'x'), 'x');
 t_eq(to_number('', 'x'), 'x');
+t_eq(to_number('-', 123), 123);
+t_eq(to_number(' + ', nil), nil);
 t_eq(to_number(v_fn, 'x'), 'x');
 
 t_throws(fn { to_number(v_fn) });

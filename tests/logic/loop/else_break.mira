@@ -1,0 +1,16 @@
+// A discarded break value must not overwrite a local in the enclosing scope.
+let a = 1;
+let b = 2;
+for i in [1] {
+  break 17;
+} else {
+  t_never();
+}
+t_eq([a, b], [1, 2]);
+
+for i in 1..3 {
+  break;
+} else {
+  t_never();
+}
+t_eq([a, b], [1, 2]);

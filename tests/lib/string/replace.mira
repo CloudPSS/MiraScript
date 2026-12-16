@@ -9,3 +9,9 @@ t_eq("Hello"::replace("l"), "Heo");
 
 t_throws(fn { replace() });
 t_throws(fn { replace(nil) });
+
+t_eq('aa'::replace('a', '\$&'), '\$&\$&');
+t_eq('xx'::replace('x', '\$\$'), '\$\$\$\$');
+t_eq('🌍a'::replace('', '-'), '-🌍-a-');
+t_eq(''::replace('', '-'), '-');
+t_eq('🌍'::replace('🌍', ''), '');

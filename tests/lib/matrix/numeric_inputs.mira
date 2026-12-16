@@ -1,0 +1,13 @@
+fn check(operation) {
+  t_throws(fn { operation(1, nil) });
+  t_throws(fn { operation(1, [nil]) });
+  t_throws(fn { operation(1, [[nil]]) });
+  t_throws(fn { operation(nil, [1]) });
+  t_throws(fn { operation(nil, [[1]]) });
+}
+
+check(matrix.add);
+check(matrix.subtract);
+check(matrix.entrywise_multiply);
+check(matrix.entrywise_divide);
+check(matrix.multiply);

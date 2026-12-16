@@ -1,0 +1,15 @@
+let mut total = 0;
+let sentinel = 2;
+for i in [] {
+  t_never();
+} else {
+  total = 42;
+}
+t_eq([total, sentinel], [42, 2]);
+
+for i in 1..2 {
+  total += i;
+} else {
+  total += 5;
+}
+t_eq([total, sentinel], [50, 2]);

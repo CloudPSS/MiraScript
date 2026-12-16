@@ -61,15 +61,17 @@ function createContext(t: ExecutionContext, timeout_fn: Array<[() => unknown, st
     );
 }
 
-const TEST_DIR = new URL('../../../../tests', import.meta.url);
+const TEST_DIR = new URL('../../../../tests/', import.meta.url);
 
 const runScript = (t: ExecutionContext, file: string, extern: boolean, script: VmScript) => {
     const timeout = file.endsWith('_huge.mira') ? 5000 : 500;
     const timeout_fn: Array<[() => unknown, string]> = [];
     configCheckpoint(timeout);
-    script(createContext(t, timeout_fn, extern));
-    // 在脚本之后执行，否则脚本本身超时
-    configCheckpoint();
+    try {
+        script(createContext(t, timeout_fn, extern));
+    } finally {
+        configCheckpoint();
+    }
     for (const [fn, message] of timeout_fn) {
         t.throws(fn, { instanceOf: RangeError, message: 'Execution timed out' }, message);
     }
@@ -77,7 +79,7 @@ const runScript = (t: ExecutionContext, file: string, extern: boolean, script: V
 
 const compileAndRun = test.macro<[string, boolean]>({
     exec: async (t, file, extern) => {
-        const codeUrl = new URL(`./tests/${file}`, TEST_DIR);
+        const codeUrl = new URL(file.split('/').map(encodeURIComponent).join('/'), TEST_DIR);
         const code = await fs.promises.readFile(codeUrl, 'utf8');
 
         const script = await compile(code, { pretty: true, sourceMap: true, fileName: codeUrl.href });
@@ -94,14 +96,8 @@ const compileAndRun = test.macro<[string, boolean]>({
 });
 
 export function run(extern: boolean): void {
-    for (const file of fs.readdirSync(TEST_DIR, { encoding: 'utf8', recursive: true })) {
-        const f = file.replaceAll('\\', '/');
-        if (!f.endsWith('.mira')) continue;
-        const skip = f.includes('/_') || f.startsWith('_');
-        if (skip) {
-            test.skip(compileAndRun, f, extern);
-        } else {
-            test(compileAndRun, f, extern);
-        }
+    const files = fs.readdirSync(TEST_DIR, { recursive: true, encoding: 'utf8' });
+    for (const file of files.toSorted()) {
+        if (file.endsWith('.mira')) test(compileAndRun, file.replaceAll('\\', '/'), extern);
     }
 }

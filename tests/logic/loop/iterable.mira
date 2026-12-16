@@ -1,0 +1,36 @@
+let mut a = [];
+for i in ['你好', '，', '世界', '！'] {
+  a = [..a, i];
+}
+t_eq(a, ['你好', '，', '世界', '！']);
+
+let mut r = [];
+for i in ('你好', '，', '世界', '！', x: nil) {
+  r = [..r, i];
+}
+t_eq(r, ['0', '1', '2', '3', 'x']);
+
+if has_extern {
+  for k in v_extern {
+    t_eq(k::type(), "string");
+  }
+}
+for k in v_module {
+  t_eq(k::type(), "string");
+}
+
+t_throws(fn () {
+  for k in fn { } { }
+});
+
+t_throws(fn () {
+  for k in 1 { }
+});
+
+t_throws(fn () {
+  for k in nil { }
+});
+
+t_throws(fn () {
+  for k in "" { }
+});

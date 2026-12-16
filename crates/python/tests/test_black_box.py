@@ -7,7 +7,7 @@ MiraScript 黑盒测试
 
 from __future__ import annotations
 from typing_extensions import TYPE_CHECKING
-from concurrent.futures import Executor, ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor
 from os import environ
 from pathlib import Path
 
@@ -54,14 +54,19 @@ def test_mira_file(mira_file: Path) -> None:
     if is_huge and SKIP_HUGE:
         pytest.skip("Skipping huge test file")
 
-    with (
-        ThreadPoolExecutor(max_workers=MAX_WORKERS) if MAX_WORKERS > 0 else Executor()
-    ) as pool:
-        config_checkpoint(300 if is_huge else 10)
-
-        for _ in range(MAX_WORKERS):
-            pool.submit(_run_mira_file, mira_file)
-
-        timeout_fns: TimeoutFns = _run_mira_file(mira_file)
-        config_checkpoint()  # 重置检查点配置
-        _run_timeout_fns(timeout_fns)
+    config_checkpoint(300 if is_huge else 10)
+    try:
+        if MAX_WORKERS > 0:
+            with ThreadPoolExecutor(max_workers=MAX_WORKERS) as pool:
+                workers = [
+                    pool.submit(_run_mira_file, mira_file) for _ in range(MAX_WORKERS)
+                ]
+                timeout_fns = _run_mira_file(mira_file)
+                for worker in workers:
+                    timeout_fns.extend(worker.result())
+        else:
+            timeout_fns = _run_mira_file(mira_file)
+    finally:
+        # 检查点配置由各线程共享，必须等工作线程退出后再恢复。
+        config_checkpoint()
+    _run_timeout_fns(timeout_fns)

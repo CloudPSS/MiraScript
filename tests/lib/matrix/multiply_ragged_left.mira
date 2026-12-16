@@ -1,0 +1,4 @@
+let ragged = [[1, 2], [3]];
+t_throws(fn { matrix.multiply(ragged, [1, 1]) });
+t_throws(fn { matrix.multiply(ragged, [[1], [1]]) });
+t_throws(fn { matrix.multiply([[], [1, 2]], [3, 4]) });

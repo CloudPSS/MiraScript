@@ -1,0 +1,13 @@
+// The loop body needs more registers than its parent.
+let mut result = 0;
+for i in [1] {
+  let a = i + 1;
+  let b = a + 1;
+  let c = b + 1;
+  let d = c + 1;
+  let e = d + 1;
+  result = e;
+} else {
+  result += 1;
+}
+t_eq(result, 7);

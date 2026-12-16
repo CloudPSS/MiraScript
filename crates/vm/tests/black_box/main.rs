@@ -63,14 +63,16 @@ test_each_file::test_each_path! {
 }
 
 fn black_box([path]: [&Path; 1]) {
-    let path = path.to_owned();
     let is_huge = path
-        .file_name()
+        .file_stem()
         .unwrap()
         .to_string_lossy()
-        .contains("_huge.");
+        .ends_with("_huge");
+    let is_timeout = path.parent().unwrap().ends_with("timeout");
     let options = RunOptions {
-        timeout: if is_huge {
+        timeout: if is_timeout {
+            Duration::from_millis(100)
+        } else if is_huge {
             Duration::from_secs(10)
         } else {
             Duration::from_secs(1)
@@ -78,9 +80,28 @@ fn black_box([path]: [&Path; 1]) {
         ..RunOptions::default()
     };
     let mut runtime = runtime(options);
-    let source = fs::read_to_string(&path).unwrap();
+    let source = fs::read_to_string(path).unwrap();
     let script = compile(&source).unwrap_or_else(|error| panic!("{}: {error:?}", path.display()));
     runtime
         .run(&script)
         .unwrap_or_else(|error| panic!("{}: {error:?}", path.display()));
+}
+
+#[test]
+fn timeout_assertion_rejects_normal_returns_and_other_errors() {
+    for source in ["t_timeout(fn { 42 })", "t_timeout(fn { nil! })"] {
+        let error = runtime(RunOptions::default()).eval(source).unwrap_err();
+        assert!(error.to_string().contains("expected timeout"), "{error:?}");
+    }
+}
+
+#[test]
+fn throws_assertion_does_not_hide_harness_failures() {
+    let error = runtime(RunOptions::default())
+        .eval("t_throws(fn { t_never() })")
+        .unwrap_err();
+    assert!(
+        error.to_string().contains("unexpected execution"),
+        "{error:?}"
+    );
 }

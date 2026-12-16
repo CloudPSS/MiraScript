@@ -1,0 +1,16 @@
+let mut x = 1;
+let result = x
+  + {
+    x = 2;
+    3
+  };
+t_eq(result, 4);
+t_eq(x, 2);
+
+fn bump() {
+  x += 1;
+  x
+}
+t_eq([x, bump(), x], [2, 3, 3]);
+t_eq((x, bump(), x), (3, 4, 4));
+t_eq(x, 4);

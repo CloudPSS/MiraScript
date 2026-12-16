@@ -1,4 +1,4 @@
-use mirascript_vm::{MiraValue, Runtime, mira};
+use mirascript_vm::{MiraError, MiraValue, Runtime, RuntimeErrorKind, mira};
 
 fn t_equal<const EQ: bool>(
     runtime: &mut Runtime,
@@ -88,18 +88,38 @@ pub fn t_throws(
                 message
             )
         }
-        Err(_) => Ok(MiraValue::NIL),
+        Err(error) => match error.as_ref() {
+            MiraError::Runtime {
+                kind: RuntimeErrorKind::Timeout,
+                ..
+            } => Err(error.into()),
+            MiraError::Runtime { .. } => Ok(MiraValue::NIL),
+            _ => Err(error.into()),
+        },
     }
 }
 
 #[mira]
 pub fn t_timeout(
-    _runtime: &mut Runtime,
-    _function: MiraValue,
-    _message: Option<String>,
+    runtime: &mut Runtime,
+    function: MiraValue,
+    message: Option<String>,
 ) -> Result<MiraValue, anyhow::Error> {
-    // This is a placeholder for a timeout test. In this black-box test, we don't actually implement a timeout mechanism, so we just return Nil to indicate the test passed.
-    Ok(MiraValue::NIL)
+    // Script functions require an active run. Each timeout case runs in its own file.
+    match runtime.call(function, &[]) {
+        Err(error)
+            if matches!(
+                error.as_ref(),
+                MiraError::Runtime {
+                    kind: RuntimeErrorKind::Timeout,
+                    ..
+                }
+            ) =>
+        {
+            Ok(MiraValue::NIL)
+        }
+        result => anyhow::bail!("expected timeout, got {result:?}; message={message:?}"),
+    }
 }
 
 #[mira]

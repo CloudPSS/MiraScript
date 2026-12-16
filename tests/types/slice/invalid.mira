@@ -1,0 +1,18 @@
+t_throws(fn {
+  (1, 2, 3)[..];
+});
+t_throws(fn {
+  (1, 2, 3)[0..1];
+});
+t_throws(fn {
+  (1, 2, 3)[0..<1];
+});
+t_throws(fn {
+  (1, 2, 3)[..<1];
+});
+t_throws(fn {
+  (1, 2, 3)[-1..];
+});
+
+t_throws(fn { [1..10][0..uninit] });
+let uninit = 1;

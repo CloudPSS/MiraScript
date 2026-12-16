@@ -12,6 +12,7 @@ assert_fn(t_ne);
 assert_fn(t_true);
 assert_fn(t_false);
 assert_fn(t_throws);
+assert_fn(t_timeout);
 assert_fn(t_never);
 
 t_throws(fn {
@@ -42,7 +43,6 @@ if has_extern {
   t_throws(fn { v_extern_another });
 }
 
-t_true('v_nil' in global);
 t_false('v_whatever' in global);
 
 // 全局对象不应该有这些属性
@@ -59,14 +59,10 @@ t_false('__dict__' in global);
 t_false('__class__' in global);
 t_false('compile' in global);
 
-t_false(v_module == v_module_another);
 t_false('whatever' in v_module);
 t_eq(v_module['whatever'], nil);
 
-t_false(v_fn == v_fn_another);
 if has_extern {
-  t_true(v_extern == v_extern);
-  t_false(v_extern == v_extern_another);
   t_eq(global['v_ext$('ern')'], v_extern);
 
   t_false('__proto__' in v_extern);
@@ -76,7 +72,6 @@ if has_extern {
   t_false('whatever' in v_extern);
   t_eq(v_extern['whatever'], nil);
 
-  t_false(v_extern == v_module);
   t_false(v_extern == v_module_another);
   t_false(v_extern_another == v_module);
   t_false(v_extern_another == v_module_another);

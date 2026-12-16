@@ -42,7 +42,8 @@
   },
   "scripts": {
     "build": "pnpm clean && tsc && node ./esbuild.config.js",
-    "clean": "rimraf dist"
+    "clean": "rimraf dist",
+    "test": "c8 ava"
   },
   "dependencies": {
     "@mirascript/bindings": "workspace:~",
@@ -63,6 +64,9 @@
     }
   },
   "devDependencies": {
+    "@private/monaco-editor": "^0.0.72",
+    "ava": "^8.6.0",
+    "c8": "^12.0.0",
     "type-fest": "^6.0.3"
   }
 }

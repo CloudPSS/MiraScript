@@ -1,0 +1,5 @@
+t_timeout(fn () {
+  for i in inf..inf {
+    t_eq(i, inf);
+  }
+});

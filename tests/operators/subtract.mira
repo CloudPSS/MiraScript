@@ -16,3 +16,5 @@ t_throws(fn { ({ nil }) - 1 });
 t_throws(fn { 1 - { 'NAN' } });
 t_eq({ '12' } - { '3.5' }, 8.5);
 t_eq({ false } - { true }, -1);
+
+t_eq({ true } - { false }, 1);

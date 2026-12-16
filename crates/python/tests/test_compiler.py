@@ -1,9 +1,14 @@
 from __future__ import annotations
 
+import ast
+import gc
+import linecache
 import struct
+import traceback
 
 import pytest
 
+from mirascript import VmError, compile as mira_compile
 from mirascript._compiler.consts import (
     _read_constant,
     read_constants,
@@ -142,3 +147,50 @@ def test_wrap_vm_script_exception_branch():
     assert wrapped.source == "s"
     assert wrapped.ast is None
     assert wrapped.input_mode == "script"
+
+
+def test_anonymous_source_cache_lifetime():
+    def compile_one(i: int):
+        script, _ = mira_compile(f"1 + {i}")
+        assert script is not None
+        assert linecache.getline(script.filename, 1) == script.source
+        return script.filename
+
+    filenames = [compile_one(i) for i in range(32)]
+    gc.collect()
+    assert all(name not in linecache.cache for name in filenames)
+
+
+def test_anonymous_source_survives_in_returned_function():
+    source = "fn deferred() { missing_name } deferred"
+    script, _ = mira_compile(source)
+    assert script is not None
+    filename = script.filename
+    deferred = script()
+    assert callable(deferred)
+    del script
+    gc.collect()
+    with pytest.raises(VmError) as error:
+        deferred()
+    frames = traceback.extract_tb(error.value.__traceback__)
+    assert any(frame.filename == filename and frame.line == source for frame in frames)
+
+
+@pytest.mark.parametrize("text", ["中文", "😀", "a中😀"])
+def test_source_map_uses_byte_offsets_only_in_python_ast(text: str):
+    source = f'let x = "{text}"; let y = foo(); x'
+    script, diagnostics = mira_compile(source)
+    assert script is not None and script.ast is not None
+    unused = next(d for d in diagnostics if d.name == "UnusedLocalVariable")
+    assert unused.start_column == source.index("y") + 1
+
+    node = next(n for n in ast.walk(script.ast) if isinstance(n, ast.Subscript))
+    assert ast.get_source_segment(source, node) == "foo"
+
+
+def test_function_name_after_unicode_prefix():
+    script, _ = mira_compile('let x = "中文😀"; fn foo() { x } foo')
+    assert script is not None
+    function = script()
+    assert callable(function)
+    assert function.__name__ == "foo"

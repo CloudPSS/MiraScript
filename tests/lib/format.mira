@@ -21,6 +21,21 @@ t_eq(format(inf, ".2"), "inf");
 t_eq(format(-inf, ".2"), "-inf");
 t_eq(format(-inf, ""), "-inf");
 
+fn check_default(x, expected) {
+  t_eq(format(x, ""), expected);
+  t_eq("$(x)", expected);
+}
+check_default(987654, "987654");
+check_default(1000, "1000");
+check_default(10000, "1e+4");
+check_default(123_456.789, "123456.789");
+check_default(1_234_567_890_123_456, "1.23457e+15");
+check_default(999.999_999, "1000.00");
+check_default(1.000_001, "1.00000");
+check_default(0.000_123_456, "1.23456e-4");
+check_default(0.000_120_000_01, "1.20000e-4");
+check_default(-0.000_123_456, "-1.23456e-4");
+
 t_eq(`$(PI)`, "3.14159");
 t_eq(`$(PI)$(E)`, "3.141592.71828");
 t_eq(`$(PI)|$(E)`, "3.14159|2.71828");
