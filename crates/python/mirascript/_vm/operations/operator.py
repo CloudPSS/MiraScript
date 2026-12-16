@@ -55,7 +55,7 @@ def Div(a, b) -> float:
     if b != 0:
         return a / b
 
-    if a == 0:
+    if a == 0 or math.isnan(a):
         return math.nan
     return math.copysign(1, a) * math.copysign(1, b) * math.inf
 
