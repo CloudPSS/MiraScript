@@ -15,6 +15,8 @@ for (const [code, source, expected] of [
     ['PreferUppercaseConstant', 'let PI = 1; (:pi,)', 'let PI = 1; (pi: global.PI,)'],
     ['UnnecessaryParentheses', 'if(true){2}else{1}', 'if true{2}else{1}'],
     ['UnnecessaryParentheses', 'if (true) {2} else {1}', 'if true {2} else {1}'],
+    ['UnnecessaryParentheses', '(1).0 == nil', '1 .0 == nil'],
+    ['UnnecessaryParentheses', '1/(/*x*/2)', '1/ /*x*/2'],
     ['UnnecessaryParentheses', '(1) + 2', '1 + 2'],
 ] as const) {
     test(`${code} in ${source}`, async (t) => {

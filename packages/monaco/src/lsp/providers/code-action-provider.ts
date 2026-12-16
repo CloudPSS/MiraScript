@@ -140,11 +140,13 @@ function createCodeAction(
         if (fixed === current) {
             return undefined;
         }
-        // 括号可能是关键字与标识符或数字之间唯一的分隔符。
+        // 避免相邻记号在去括号后合并为标识符、小数或注释。
         const before = result.source.slice(0, model.getOffsetAt(range.getStartPosition()));
         const after = result.source.slice(model.getOffsetAt(range.getEndPosition()));
         if (/\p{XID_Continue}$/u.test(before) && /^\p{XID_Continue}/u.test(fixed)) fixed = ` ${fixed}`;
         if (/\p{XID_Continue}$/u.test(fixed) && /^\p{XID_Continue}/u.test(after)) fixed += ' ';
+        if (before.endsWith('/') && fixed.startsWith('/')) fixed = ` ${fixed}`;
+        if (/\d$/u.test(fixed) && after.startsWith('.') && !after.startsWith('..')) fixed += ' ';
         action.title = '移除不必要的括号';
         action.kind = 'quickfix';
         action.edit = edits({
