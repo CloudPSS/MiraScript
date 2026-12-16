@@ -1,6 +1,7 @@
 import { DiagnosticCode } from '@mirascript/constants';
 import { type editor, type languages, Range, type CancellationToken } from '../../monaco-api.js';
 import { getDiagnosticCode } from '../diagnostics.js';
+import { hasGlobalQualifier } from '../monaco-utils.js';
 import { Provider, type MonacoContext } from './base.js';
 import type { CompileResult } from '../compile-result/index.js';
 
@@ -42,10 +43,27 @@ function createCodeAction(
         }
         action.title = '转换为大写常量';
         action.kind = 'quickfix';
-        action.edit = edits({
-            range,
-            text: uppercase,
-        });
+        const start = range.getStartPosition();
+        let text = uppercase;
+        if (!hasGlobalQualifier(result.source, model.getOffsetAt(start))) {
+            // 查找当前作用域及其父作用域，避免大写后引用同名局部变量。
+            let scope = result.scopeAt(model, start);
+            while (scope) {
+                if (scope.locals.some((local) => model.getValueInRange(local.definition.range) === uppercase)) {
+                    text = `global.${uppercase}`;
+                    break;
+                }
+                if (!scope.parent) break;
+                scope = scope.parent;
+            }
+        }
+        const field = result
+            .groupedTags(model)
+            .omitNameFields.find((tag) => Range.equalsRange(tag.references[0]?.range, range));
+        action.edit = edits(
+            { range, text },
+            field ? { range: field.range, text: `${current}${model.getValueInRange(field.range)} ` } : undefined,
+        );
     } else if (code === DiagnosticCode.PreferParenthesesForRecordLiteral) {
         const current = model.getValueInRange(range);
         let fixed = current;
