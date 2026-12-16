@@ -12,8 +12,7 @@ if TYPE_CHECKING:
 
 
 def _parse_number(s: str) -> float | None:
-    ch = s[0]
-    if ch < "0" or ch > "9":
+    if not s or not "0" <= s[0] <= "9":
         return None
 
     if re.match(r"^0[bB][01]+$", s):
