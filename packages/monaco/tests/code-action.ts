@@ -9,6 +9,8 @@ for (const [code, source, expected] of [
     ['PreferUppercaseConstant', 'let PI = 1; pi', 'let PI = 1; global.PI'],
     ['PreferUppercaseConstant', 'let PI = 1; global.pi', 'let PI = 1; global.PI'],
     ['PreferUppercaseConstant', 'let PI = 1; [1..pi]', 'let PI = 1; [1..global.PI]'],
+    ['PreferUppercaseConstant', 'let PI = 1; "$pi"', 'let PI = 1; "$(global.PI)"'],
+    ['PreferUppercaseConstant', 'let PI = 1; "$(pi)"', 'let PI = 1; "$(global.PI)"'],
     ['PreferUppercaseConstant', '(:pi,)', '(pi: PI,)'],
     ['PreferUppercaseConstant', 'let PI = 1; (:pi,)', 'let PI = 1; (pi: global.PI,)'],
     ['UnnecessaryParentheses', 'if(true){2}else{1}', 'if true{2}else{1}'],

@@ -45,12 +45,14 @@ function createCodeAction(
         action.kind = 'quickfix';
         const start = range.getStartPosition();
         let text = uppercase;
-        if (!hasGlobalQualifier(result.source, model.getOffsetAt(start))) {
+        const offset = model.getOffsetAt(start);
+        if (!hasGlobalQualifier(result.source, offset)) {
             // 查找当前作用域及其父作用域，避免大写后引用同名局部变量。
             let scope = result.scopeAt(model, start);
             while (scope) {
                 if (scope.locals.some((local) => model.getValueInRange(local.definition.range) === uppercase)) {
-                    text = `global.${uppercase}`;
+                    // 简写插值只接受标识符，限定访问需要完整插值表达式。
+                    text = result.source[offset - 1] === '$' ? `(global.${uppercase})` : `global.${uppercase}`;
                     break;
                 }
                 if (!scope.parent) break;
