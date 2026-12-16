@@ -123,12 +123,17 @@ export async function compile(model: editor.ITextModel): Promise<CompileResult> 
     const script = model.getValue();
     const request: CompileRequest = { kind: 'compile', id: nextRequestId(), key, version, script, mode };
     const result = USE_WORKER ? compileWorker(request) : compileSync(request);
+    const isCurrent = (): boolean =>
+        !model.isDisposed() &&
+        model.getVersionId() === version &&
+        modeOf(model) === mode &&
+        cache.get(model)?.result === result;
     void result.then(async (compiled) => {
-        if (model.isDisposed()) return;
+        if (!isCurrent()) return;
         const setModelMarkers = editor?.setModelMarkers;
         if (typeof setModelMarkers !== 'function') return;
         const markers = await makeModelMarkers(model, compiled);
-        if (markers) setModelMarkers(model, 'mirascript', markers);
+        if (markers && isCurrent()) setModelMarkers(model, 'mirascript', markers);
     });
     const item: CacheValue = { version, mode, result };
     cache.set(model, item);

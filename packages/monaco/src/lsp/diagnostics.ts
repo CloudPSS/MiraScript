@@ -126,6 +126,7 @@ export async function makeModelMarkers(
     const { globals } = result.groupedTags(model);
     if (globals.length) {
         const context = await Provider.getContext(model);
+        if (model.isDisposed() || version !== model.getVersionId()) return null;
         for (const g of globals) {
             const { name } = g;
             if (!context.has(name)) {
