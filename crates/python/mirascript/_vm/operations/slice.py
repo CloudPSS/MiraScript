@@ -40,7 +40,8 @@ def _slice_core(value: VmAny, start: VmAny, end: VmAny, exclusive: bool) -> VmAr
         e = math.ceil(e)
     else:
         e = math.trunc(e + 1)
-    return value[s:e]
+    # 负下标已相对数组末尾换算过，避免 Python 切片再次偏移。
+    return value[max(s, 0) : max(e, 0)]
 
 
 def Slice(value: VmAny, start: VmAny, end: VmAny) -> VmArray:

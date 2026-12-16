@@ -32,7 +32,8 @@ const sliceCore = (value: VmAny, start: VmAny, end: VmAny, exclusive: boolean): 
     } else {
         e = e + 1;
     }
-    return slice.call(value, s, e) satisfies unknown[] as VmArray;
+    // 负下标已经相对数组末尾换算过，避免原生 slice 再次偏移。
+    return slice.call(value, Math.max(s, 0), Math.max(e, 0)) satisfies unknown[] as VmArray;
 };
 
 /** 获取数组切片 */
