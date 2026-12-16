@@ -102,35 +102,31 @@ pnpm exec mirascript man matrix.add
 
 ## 格式化
 
-先预览，再决定是否写回：
+默认预览格式化结果，单个文件直接输出源码，多个文件分别带有 `// File: ...` 标题。
+使用 `--check` 检查格式，使用 `--write` 写回文件，两者不能同时使用。
 
 ```powershell
 pnpm exec mirascript format script.mira
+pnpm exec mirascript format --check 'src/**/*.mira'
 pnpm exec mirascript format --write script.mira
 ```
 
-不带 `--write` 时，文件输入的格式化结果写到 stdout，并带 `// File: ...` 标题；不会执行专用的 check 模式。从 stdin 格式化时只输出格式化后的代码：
+文件模式按每个文件的扩展名判断，`.miratpl` 默认使用模板模式，可通过 `--template` 或 `--no-template` 覆盖。
+将 glob 加引号作为单个参数交给 CLI，写回前先确认匹配范围，写回后检查 diff。
+
+标准输入用 `-` 表示，只能单独使用，不能与文件路径、`--check` 或 `--write` 混用。
+标准输入默认按脚本处理，模板需要显式传入 `--template`。
 
 ```powershell
 @'
 let x=1+2;
 x
 '@ | pnpm exec mirascript format -
+'Hello, $(name)!' | pnpm exec mirascript format --template -
 ```
 
-为模板格式化显式传 `--template`：
-
-```powershell
-pnpm exec mirascript format --template template.miratpl
-```
-
-当前 `format` 实现不会像 `run` 那样根据 `.miratpl` 文件名切换输入模式。对多个文件或 glob，把模式作为单个参数交给 CLI，并在 `--write` 后检查实际改动：
-
-```powershell
-pnpm exec mirascript format --write 'src/**/*.mira'
-```
-
-不要对超出任务范围的宽泛 glob 使用 `--write`。格式化时还要检查 stderr 和匹配到的文件；无匹配项或个别文件格式化失败时，退出码本身不足以证明全部成功。
+格式化成功返回 `0`。任一文件处理失败或 `--check` 发现需要格式化的文件时返回 `1`，
+没有匹配到任何文件或使用上述无效参数组合时返回 `2`。通过 stderr 确认受影响的文件。
 
 ## REPL
 
@@ -144,7 +140,7 @@ pnpm exec mirascript repl
 
 ## 错误处理与完成标准
 
-- 退出码 `0` 表示命令进程成功；运行时编译或执行错误通常为 `2`，权限错误为 `3`，其他访问、内部或 stdin 格式化错误可能为 `1`。多文件格式化可能只记录单个文件的失败，因此仍要检查 stderr。
+- `run` 成功返回 `0`，编译或执行错误通常返回 `2`，权限错误返回 `3`，其他访问或内部错误可能返回 `1`。
 - 根据错误中的文件名、行列和诊断信息修复代码，并重新执行同一代表性输入。
 - 对 `--variable` 解析、模板渲染、超时和宿主全局等行为分别保留针对性用例。
 - 只有在退出码、stderr 和实际输出都符合预期后，才报告运行验证通过。
