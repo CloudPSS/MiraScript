@@ -7,6 +7,7 @@ import {
     type Position,
 } from '../../monaco-api.js';
 import { DiagnosticCode } from '@mirascript/constants';
+import { hasGlobalQualifier } from '../monaco-utils.js';
 import { Provider } from './base.js';
 import type { CompileResult } from '../compile-result/index.js';
 
@@ -99,6 +100,8 @@ export class RenameProvider extends Provider implements languages.RenameProvider
         const globalWithSameName = globals.find((g) => g.name === newName);
         if (globalWithSameName) {
             for (const ref of globalWithSameName.references) {
+                const offset = model.getOffsetAt(Range.getStartPosition(ref.range));
+                if (hasGlobalQualifier(compiled.source, offset)) continue;
                 edits.push(
                     {
                         resource: model.uri,
@@ -108,7 +111,7 @@ export class RenameProvider extends Provider implements languages.RenameProvider
                             text: `global.${newName}`,
                         },
                     },
-                    ...provideRenameEditsOmitNameFields(model, compiled, ref, oldName),
+                    ...provideRenameEditsOmitNameFields(model, compiled, ref, globalWithSameName.name),
                 );
             }
         }

@@ -5,6 +5,7 @@ import { checkEdit, openDocument, token } from './_helper.ts';
 
 for (const [source, name, expected] of [
     ['let x = 1; (x, global.sin(0), sin(0))', 'sin', 'let sin = 1; (sin, global.sin(0), global.sin(0))'],
+    ['let x = 1; global. /* keep */ sin(x)', 'sin', 'let sin = 1; global. /* keep */ sin(sin)'],
     ['let x = 1; (:x, :PI)', 'PI', 'let PI = 1; (x: PI, PI: global.PI)'],
 ] as const) {
     test(`Rename x to ${name} in ${source}`, async (t) => {

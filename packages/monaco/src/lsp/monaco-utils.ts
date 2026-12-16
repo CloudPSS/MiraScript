@@ -5,6 +5,12 @@ export function strictContainsPosition(range: IRange, position: IPosition): bool
     return !Range.isEmpty(range) && Range.containsPosition(range, position);
 }
 
+/** GlobalVariable 标签只覆盖标识符，显式 global.name 无需再次加前缀。 */
+export function hasGlobalQualifier(source: string, offset: number): boolean {
+    // 编译器已确认这是全局引用，点号与标识符之间允许留白和注释。
+    return /\.(?:\s|\/\*[^]*?\*\/|\/\/[^\n]*\n)*$/u.test(source.slice(0, offset));
+}
+
 /** 获取单词 */
 export function wordAt(model: editor.ITextModel, position: IPosition): { word: string; range: Range } | undefined {
     const word = model.getWordAtPosition(position);
