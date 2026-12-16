@@ -49,8 +49,7 @@ command
                 const key = v.slice(0, i).trim();
                 const value = v.slice(i + 1).trim();
                 try {
-                    const pv = compileSync(`return (${value});`)();
-                    p[key] = pv ?? value;
+                    p[key] = compileSync(`return (${value});`)();
                 } catch {
                     p[key] = value;
                 }
