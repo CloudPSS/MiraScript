@@ -1,6 +1,6 @@
 use crate::{
     Script, SourceDiagnostic, SourceRange, Token, TokenKind,
-    formatter::{FormatEdit, FormatOptions, preserve_line_endings, render_node},
+    formatter::{FormatEdit, FormatOptions, Formatter, render_node},
     parser::{
         ArrayElementBase, AstWalker, Callable, Expression, Iterable, ParameterList, Pattern,
         RecordElementBase, Statement,
@@ -298,12 +298,12 @@ fn source_column(source: &str, offset: usize) -> usize {
     source[line_start..offset].chars().count()
 }
 
-fn render(node: FormatNode<'_, '_>, options: &FormatOptions, column: usize) -> String {
+fn render(node: FormatNode<'_, '_>, formatter: &Formatter<'_>, column: usize) -> String {
     match node {
-        FormatNode::Script(script) => super::format(script, options),
-        FormatNode::Statement(statement) => render_node(statement, options, column),
-        FormatNode::Expression(expression) => render_node(expression, options, column),
-        FormatNode::Pattern(pattern) => render_node(pattern, options, column),
+        FormatNode::Script(script) => super::format_script(script, formatter),
+        FormatNode::Statement(statement) => render_node(statement, formatter, column),
+        FormatNode::Expression(expression) => render_node(expression, formatter, column),
+        FormatNode::Pattern(pattern) => render_node(pattern, formatter, column),
     }
 }
 
@@ -315,6 +315,7 @@ pub(super) fn format_ranges(
     diagnostics: &[SourceDiagnostic],
     options: &FormatOptions,
 ) -> Vec<FormatEdit> {
+    let formatter = Formatter::new(options, source);
     let mut nodes = vec![FormatNode::Script(script)];
     for statement in &script.0 {
         collect_statement(statement, &mut nodes);
@@ -364,14 +365,13 @@ pub(super) fn format_ranges(
             }) {
                 return None;
             }
-            let mut text = render(node, options, source_column(source, node_range.start));
+            let mut text = render(node, &formatter, source_column(source, node_range.start));
             if range.end <= source.len()
                 && source[range.clone()].ends_with('\n')
                 && !text.ends_with('\n')
             {
-                text.push('\n');
+                text.push_str(formatter.line_ending);
             }
-            text = preserve_line_endings(source, text);
             (source[range.clone()] != text).then_some(FormatEdit { range, text })
         })
         .collect()

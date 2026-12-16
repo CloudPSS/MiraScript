@@ -150,7 +150,7 @@ fn format_block_parts(
             .append(formatter.space())
             .append(formatter.token_without_leading(close));
         let inline_text = formatter.render(inline.clone(), 0);
-        if !inline_text.contains('\n') && inline_text.chars().count() <= 20 {
+        if !inline_text.contains(['\r', '\n']) && inline_text.chars().count() <= 20 {
             inline
         } else {
             normal

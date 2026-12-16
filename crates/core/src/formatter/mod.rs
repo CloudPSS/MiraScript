@@ -84,28 +84,20 @@ fn validate_options(options: &FormatOptions) -> Result<(), FormatError> {
     Ok(())
 }
 
-pub(crate) fn render_node(
-    value: &impl Formattable,
-    options: &FormatOptions,
-    column: usize,
-) -> String {
-    let formatter = Formatter::new(options);
-    formatter.render(value.format(&formatter), column)
+fn render_node(value: &impl Formattable, formatter: &Formatter<'_>, column: usize) -> String {
+    formatter.render(value.format(formatter), column)
 }
 
-fn format_raw(input: &Script<'_>, options: &FormatOptions) -> String {
-    debug_assert!(options.tab_size > 0);
-    debug_assert!(options.line_width > 0);
+fn format_raw(input: &Script<'_>, formatter: &Formatter<'_>) -> String {
     let Script(statements, expression, eof) = input;
-    let formatter = Formatter::new(options);
     let body = formatter.join(
         statements
             .iter()
-            .map(|statement| statement.format(&formatter))
+            .map(|statement| statement.format(formatter))
             .chain(
                 expression
                     .iter()
-                    .map(|expression| expression.format(&formatter)),
+                    .map(|expression| expression.format(formatter)),
             ),
         formatter.hardline(),
     );
@@ -125,11 +117,15 @@ fn format_raw(input: &Script<'_>, options: &FormatOptions) -> String {
 }
 
 pub fn format(input: &Script<'_>, options: &FormatOptions) -> String {
-    let mut output = format_raw(input, options);
+    format_script(input, &Formatter::new(options, ""))
+}
+
+fn format_script(input: &Script<'_>, formatter: &Formatter<'_>) -> String {
+    let mut output = format_raw(input, formatter);
     while output.ends_with(['\r', '\n']) {
         output.pop();
     }
-    output.push('\n');
+    output.push_str(formatter.line_ending);
     output
 }
 
@@ -165,14 +161,6 @@ fn parse_and_format<T>(
     }
 }
 
-fn preserve_line_endings(source: &str, output: String) -> String {
-    if source.contains("\r\n") {
-        output.replace('\n', "\r\n")
-    } else {
-        output
-    }
-}
-
 fn trim_single_content_line(output: String) -> String {
     if output
         .lines()
@@ -196,12 +184,13 @@ pub fn format_document(
         if diagnostics.iter().any(|diagnostic| diagnostic.is_error()) {
             None
         } else {
+            let formatter = Formatter::new(options, source);
             let output = if config.input_mode == crate::InputMode::Template {
-                format_raw(script, options)
+                format_raw(script, &formatter)
             } else {
-                trim_single_content_line(format(script, options))
+                trim_single_content_line(format_script(script, &formatter))
             };
-            Some(preserve_line_endings(source, output))
+            Some(output)
         }
     });
     Ok(FormatOutcome {

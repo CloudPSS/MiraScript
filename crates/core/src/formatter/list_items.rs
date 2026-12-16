@@ -72,7 +72,7 @@ where
                 .collect::<Vec<_>>();
             if docs
                 .iter()
-                .any(|doc| formatter.render(doc.clone(), 0).contains('\n'))
+                .any(|doc| formatter.render(doc.clone(), 0).contains(['\r', '\n']))
             {
                 return formatter.join(docs, formatter.space());
             }

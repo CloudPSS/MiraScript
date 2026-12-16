@@ -7,6 +7,7 @@ use crate::formatter::FormatOptions;
 #[derive(Debug, Clone)]
 pub(crate) enum FormatAnnotation {
     SourceText,
+    SourceLine(usize, &'static str),
 }
 
 pub(crate) type FormatDoc = BoxDoc<'static, FormatAnnotation>;
@@ -31,11 +32,20 @@ impl<T: Formattable> Formattable for Option<T> {
 #[derive(Debug)]
 pub(crate) struct FormatManager<'o> {
     pub(super) options: &'o FormatOptions,
+    pub line_ending: &'static str,
 }
 
 impl<'o> FormatManager<'o> {
-    pub fn new(options: &'o FormatOptions) -> Self {
-        Self { options }
+    pub fn new(options: &'o FormatOptions, source: &str) -> Self {
+        let line_ending = if source.contains("\r\n") {
+            "\r\n"
+        } else {
+            "\n"
+        };
+        Self {
+            options,
+            line_ending,
+        }
     }
 
     pub fn nil() -> FormatDoc {
@@ -47,8 +57,8 @@ impl<'o> FormatManager<'o> {
     }
 
     pub fn source_text(&self, text: &str) -> FormatDoc {
-        let normalized = text.replace("\r\n", "\n").replace('\r', "\n");
-        BoxDoc::nesting(move |nesting| source_text_doc(&normalized, nesting))
+        let text = text.to_owned();
+        BoxDoc::nesting(move |nesting| source_text_doc(&text, nesting))
     }
 
     pub fn space(&self) -> FormatDoc {
@@ -74,7 +84,7 @@ impl<'o> FormatManager<'o> {
         minimum_width: usize,
     ) -> FormatDoc {
         let inline_text = self.render(inline.clone(), 0);
-        if inline_text.contains('\n') || inline_text.chars().count() > minimum_width {
+        if inline_text.contains(['\r', '\n']) || inline_text.chars().count() > minimum_width {
             return normal;
         }
         let line_width = self.options.line_width;
@@ -119,44 +129,36 @@ impl<'o> FormatManager<'o> {
         let mut rendered = AnnotatedString::default();
         doc.render_raw(self.options.line_width, &mut rendered)
             .expect("rendering into String cannot fail");
-        let mut rendered = rendered.finish();
+        let mut rendered = rendered.finish(self.options, self.line_ending);
         if initial_column != 0 {
             debug_assert!(rendered.starts_with(&prefix));
             rendered.drain(..prefix.len());
         }
-        if self.options.use_spaces {
-            rendered
-        } else {
-            convert_leading_spaces_to_tabs(&rendered, self.options.tab_size)
-        }
+        rendered
     }
 }
 
-fn source_text_doc(text: &str, nesting: usize) -> FormatDoc {
-    let mut segments = text.split_inclusive('\n');
-    let Some(first) = segments.next() else {
-        return BoxDoc::nil();
-    };
-    let (first, first_has_newline) = first
-        .strip_suffix('\n')
-        .map_or((first, false), |line| (line, true));
-    let first = BoxDoc::text(first.to_owned()).annotate(FormatAnnotation::SourceText);
-    if !first_has_newline {
-        return first;
-    }
-
-    let rest = segments.fold(BoxDoc::hardline(), |doc, segment| {
-        let (line, has_newline) = segment
-            .strip_suffix('\n')
-            .map_or((segment, false), |line| (line, true));
-        let doc = doc.append(BoxDoc::text(line.to_owned()).annotate(FormatAnnotation::SourceText));
-        if has_newline {
-            doc.append(BoxDoc::hardline())
+fn source_text_doc(mut text: &str, nesting: usize) -> FormatDoc {
+    let literal = |s: &str| BoxDoc::text(s.to_owned()).annotate(FormatAnnotation::SourceText);
+    let mut doc = BoxDoc::nil();
+    while let Some(end) = text.find(['\r', '\n']) {
+        let (line, rest) = text.split_at(end);
+        let ending = if rest.starts_with("\r\n") {
+            "\r\n"
+        } else if rest.starts_with('\r') {
+            "\r"
         } else {
-            doc
-        }
-    });
-    first.append(rest.nest(-(nesting as isize)))
+            "\n"
+        };
+        doc = doc
+            .append(
+                BoxDoc::text(line.to_owned())
+                    .annotate(FormatAnnotation::SourceLine(line.len(), ending)),
+            )
+            .append(BoxDoc::hardline());
+        text = &rest[ending.len()..];
+    }
+    doc.append(literal(text)).nest(-(nesting as isize))
 }
 
 #[derive(Default)]
@@ -164,16 +166,20 @@ struct AnnotatedString {
     text: String,
     protected: Vec<bool>,
     source_depth: usize,
+    source_breaks: Vec<(usize, &'static str)>,
 }
 
 impl AnnotatedString {
-    fn finish(self) -> String {
+    fn finish(self, options: &FormatOptions, line_ending: &str) -> String {
         let mut output = String::with_capacity(self.text.len());
+        let mut breaks = self.source_breaks.into_iter().peekable();
         let mut start = 0;
-        for (index, byte) in self.text.bytes().enumerate() {
-            if byte != b'\n' {
-                continue;
-            }
+        for index in self
+            .text
+            .match_indices('\n')
+            .map(|(index, _)| index)
+            .chain([self.text.len()])
+        {
             let mut end = index;
             while end > start
                 && matches!(self.text.as_bytes()[end - 1], b' ' | b'\t' | b'\r')
@@ -181,18 +187,23 @@ impl AnnotatedString {
             {
                 end -= 1;
             }
+            if !options.use_spaces {
+                let indent = (start..end)
+                    .take_while(|&i| self.text.as_bytes()[i] == b' ' && !self.protected[i])
+                    .count();
+                let tabs = indent / options.tab_size;
+                output.extend(std::iter::repeat_n('\t', tabs));
+                start += tabs * options.tab_size;
+            }
             output.push_str(&self.text[start..end]);
-            output.push('\n');
+            if index < self.text.len() {
+                let ending = breaks
+                    .next_if(|&(offset, _)| offset == index)
+                    .map_or(line_ending, |(_, ending)| ending);
+                output.push_str(ending);
+            }
             start = index + 1;
         }
-        let mut end = self.text.len();
-        while end > start
-            && matches!(self.text.as_bytes()[end - 1], b' ' | b'\t' | b'\r')
-            && !self.protected[end - 1]
-        {
-            end -= 1;
-        }
-        output.push_str(&self.text[start..end]);
         output
     }
 }
@@ -214,8 +225,9 @@ impl Render for AnnotatedString {
 
 impl RenderAnnotated<'_, FormatAnnotation> for AnnotatedString {
     fn push_annotation(&mut self, annotation: &FormatAnnotation) -> Result<(), Self::Error> {
-        match annotation {
-            FormatAnnotation::SourceText => self.source_depth += 1,
+        self.source_depth += 1;
+        if let FormatAnnotation::SourceLine(len, ending) = annotation {
+            self.source_breaks.push((self.text.len() + len, ending));
         }
         Ok(())
     }
@@ -225,19 +237,4 @@ impl RenderAnnotated<'_, FormatAnnotation> for AnnotatedString {
         self.source_depth -= 1;
         Ok(())
     }
-}
-
-fn convert_leading_spaces_to_tabs(input: &str, tab_size: usize) -> String {
-    let mut output = String::with_capacity(input.len());
-    for segment in input.split_inclusive('\n') {
-        let line = segment.strip_suffix('\n').unwrap_or(segment);
-        let spaces = line.bytes().take_while(|byte| *byte == b' ').count();
-        output.extend(std::iter::repeat_n('\t', spaces / tab_size));
-        output.extend(std::iter::repeat_n(' ', spaces % tab_size));
-        output.push_str(&line[spaces..]);
-        if segment.ends_with('\n') {
-            output.push('\n');
-        }
-    }
-    output
 }
