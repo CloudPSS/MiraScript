@@ -635,7 +635,7 @@ impl<'s, 'c> Emitter<'s, 'c> {
                 }
                 self.op_1(open.range(), OpCode::Record, ret);
                 let mut reg_index = 0;
-                for element in elements.iter() {
+                for (field_index, element) in elements.iter().enumerate() {
                     let opt = element
                         .colon()
                         .is_some_and(|c| c.kind == Operator::QuestionColon);
@@ -732,10 +732,10 @@ impl<'s, 'c> Emitter<'s, 'c> {
                                 } else {
                                     OpCode::FieldIndex
                                 },
-                                OpParam::from(reg_index),
+                                OpParam::from(field_index),
                                 reg,
                             );
-                            let code = match reg_index {
+                            let code = match field_index {
                                 0 => DiagnosticCode::UnnamedRecordField0,
                                 1 => DiagnosticCode::UnnamedRecordField1,
                                 2 => DiagnosticCode::UnnamedRecordField2,
