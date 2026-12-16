@@ -5,10 +5,13 @@ export function strictContainsPosition(range: IRange, position: IPosition): bool
     return !Range.isEmpty(range) && Range.containsPosition(range, position);
 }
 
+// 每个块注释只匹配到自己的结束标记，避免跳过后面的独立表达式。
+const trivia = String.raw`(?:\s|\/\*(?:[^*]|\*(?!\/))*\*\/|\/\/[^\n]*\n)*`;
+const globalQualifier = new RegExp(String.raw`\bglobal${trivia}\.${trivia}$`, 'u');
+
 /** GlobalVariable 标签只覆盖标识符，显式 global.name 无需再次加前缀。 */
 export function hasGlobalQualifier(source: string, offset: number): boolean {
-    // 编译器已确认这是全局引用，点号与标识符之间允许留白和注释。
-    return /\.(?:\s|\/\*[^]*?\*\/|\/\/[^\n]*\n)*$/u.test(source.slice(0, offset));
+    return globalQualifier.test(source.slice(0, offset));
 }
 
 /** 获取单词 */
