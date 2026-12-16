@@ -18,10 +18,13 @@ export const chars = VmLib(
 
 export const replace = VmLib(
     (str, search, replacement = '') => {
-        return expectString('str', str).replaceAll(
-            expectString('search', search),
-            expectString('replacement', replacement),
-        );
+        const input = expectString('str', str);
+        const pattern = expectString('search', search);
+        const value = expectString('replacement', replacement);
+        if (pattern === '') {
+            return input === '' ? value : value + [...input].join(value) + value;
+        }
+        return input.replaceAll(pattern, () => value);
     },
     {
         summary: '替换字符串中的指定子串',
