@@ -13,6 +13,11 @@ for (const [code, source, expected] of [
     ['PreferUppercaseConstant', 'let PI = 1; "$(pi)"', 'let PI = 1; "$(global.PI)"'],
     ['PreferUppercaseConstant', '(:pi,)', '(pi: PI,)'],
     ['PreferUppercaseConstant', 'let PI = 1; (:pi,)', 'let PI = 1; (pi: global.PI,)'],
+    ['PreferLogicalOperatorAnd', 'true and false', 'true && false'],
+    ['PreferLogicalOperatorOr', 'false or true', 'false || true'],
+    ['PreferLogicalOperatorNot', 'not false', '!false'],
+    ['PreferParenthesesForRecordLiteral', '{ "x": 1 }', '("x": 1)'],
+    ['PreferIfExpression', 'true ? "😀" :\n  "中"', 'if true { "😀" } else { "中" }'],
     ['UnnecessaryParentheses', 'if(true){2}else{1}', 'if true{2}else{1}'],
     ['UnnecessaryParentheses', 'if (true) {2} else {1}', 'if true {2} else {1}'],
     ['UnnecessaryParentheses', '(1).0 == nil', '1 .0 == nil'],
@@ -33,6 +38,6 @@ for (const [code, source, expected] of [
         );
         const edit = actions?.actions[0]?.edit;
         if (!edit) return t.fail(`Expected a ${code} quick fix`);
-        await checkEdit(t, source, edit, expected);
+        await checkEdit(t, model, edit, expected);
     });
 }
