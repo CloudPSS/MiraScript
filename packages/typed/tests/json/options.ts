@@ -7,6 +7,7 @@ test('root schema options are isolated across calls for any and never', (t) => {
         const first = toJSONSchema(type, { $schema: false });
         const second = toJSONSchema(type);
         t.not(first, second);
+        if (name === 'never') t.not(first.not, second.not);
         t.truthy(second.$schema);
         t.false('$schema' in first);
         t.false('$schema' in toJSONSchema(type, { $schema: false }));

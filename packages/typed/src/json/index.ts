@@ -1,6 +1,7 @@
 import { type JSONSchema, $schema } from 'json-schema-typed';
 import type { Type } from '../parser.js';
 import { toJSONSchemaImpl } from './impl.js';
+import { neverSchema } from './boolean.js';
 
 export type { JSONSchema } from 'json-schema-typed';
 
@@ -23,6 +24,7 @@ export function toJSONSchema(type: Type, options: ToJSONSchemaOptions): JSONSche
 export function toJSONSchema(type: Type, options?: ToJSONSchemaOptions): JSONSchema.Interface {
     const schema = toJSONSchemaImpl(type, { loose: options?.loose ?? false });
     const result = (options?.$schema ?? true) ? { $schema } : {};
-    Object.assign(schema, result);
-    return schema;
+    // 布尔模式在内部按对象身份识别，不能把根级选项写回共享对象。
+    if (schema === neverSchema) return { not: {}, ...result };
+    return { ...schema, ...result };
 }
