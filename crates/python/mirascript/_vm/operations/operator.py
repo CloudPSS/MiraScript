@@ -115,28 +115,28 @@ def Gt(a, b) -> bool:
     if overload_number_string(a, b):
         return ToNumber(a) > ToNumber(b)
     else:
-        return str(a) > str(b)
+        return ToString(a) > ToString(b)
 
 
 def Gte(a, b) -> bool:
     if overload_number_string(a, b):
         return ToNumber(a) >= ToNumber(b)
     else:
-        return str(a) >= str(b)
+        return ToString(a) >= ToString(b)
 
 
 def Lt(a, b) -> bool:
     if overload_number_string(a, b):
         return ToNumber(a) < ToNumber(b)
     else:
-        return str(a) < str(b)
+        return ToString(a) < ToString(b)
 
 
 def Lte(a, b) -> bool:
     if overload_number_string(a, b):
         return ToNumber(a) <= ToNumber(b)
     else:
-        return str(a) <= str(b)
+        return ToString(a) <= ToString(b)
 
 
 def Eq(a, b) -> bool:
