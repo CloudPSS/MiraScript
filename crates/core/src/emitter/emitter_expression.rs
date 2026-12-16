@@ -1219,12 +1219,7 @@ impl<'s, 'c> Emitter<'s, 'c> {
                     }
                 };
 
-                self.closures.enter(false, 0);
-                // 根据虚拟机定义，iterator 寄存器为闭包内第一个寄存器
-                // 进入 closure 后立即分配
-                let iterator = self.closures.add_reg();
-                self.declare_block(stmts, expr, &mut None);
-
+                // Break writes to the enclosing frame, even when the loop value is discarded.
                 let ret = if !ret.is_empty() {
                     self.op_uninit(kw.range(), ret);
                     ret
@@ -1233,6 +1228,12 @@ impl<'s, 'c> Emitter<'s, 'c> {
                 } else {
                     Register::EMPTY
                 };
+
+                self.closures.enter(false, 0);
+                // 根据虚拟机定义，iterator 寄存器为闭包内第一个寄存器
+                // 进入 closure 后立即分配
+                let iterator = self.closures.add_reg();
+                self.declare_block(stmts, expr, &mut None);
 
                 let pos = self.chunk.code.len();
                 self.op(kw.range(), loop_op);
