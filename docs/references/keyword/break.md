@@ -6,7 +6,7 @@ title: 'break'
 
 ---
 
-基本用法
+`break;` 退出当前循环，循环表达式的值为 `nil`。
 
 ```mira
 let mut i = 0;
@@ -18,7 +18,7 @@ loop {
 
 ---
 
-从循环中返回一个值
+`break value;` 退出当前循环，并将 `value` 作为循环表达式的值。
 
 ```mira
 let mut i = 0;

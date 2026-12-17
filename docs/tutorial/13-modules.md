@@ -1,10 +1,10 @@
 # 模块
 
-模块用于将相关的变量和函数组织在一起，避免命名冲突，使代码结构更清晰。
+模块把相关的变量、常量和函数组织在同一个名称下。不同模块可以使用相同的成员名。
 
 ## 定义模块
 
-使用 `mod` 关键字定义模块，用 `pub` 关键字标记需要对外公开的成员：
+用 `mod` 关键字定义模块，用 `pub` 关键字标记公开成员。没有 `pub` 的成员只能在模块内部访问。
 
 ```mira
 mod math_utils {
@@ -26,9 +26,11 @@ debug_print("PI ≈", math_utils.@PI_APPROX);
 debug_print("double_square(3) =", math_utils.double_square(3));
 ```
 
+`helper` 是私有函数，公开函数 `double_square` 可以调用它。`math_utils.double_square(3)` 先将 `3` 加倍，再计算平方，得到 `36`。
+
 ## 访问模块成员
 
-使用 `.` 访问模块的公开成员：
+在模块名后加上 `.` 和成员名，读取模块的公开成员。例如，`config.port` 的值为 `8080`。
 
 ```mira
 mod config {
@@ -43,7 +45,7 @@ debug_print("版本:", config.version);
 
 ## 模块中的可变状态
 
-模块可以包含可变成员，但只能通过模块内部的函数来修改：
+用 `pub let mut` 声明公开的可变变量。模块外部可以读取它的值，也可以调用模块提供的函数来更新它。
 
 ```mira
 mod counter {
@@ -68,12 +70,12 @@ debug_print("重置后:", counter.value);
 ```
 
 :::info
-注意：不能从外部直接给模块成员赋值（如 `counter.value = 10` 会报错），必须通过模块提供的函数来修改。
+在模块外直接给成员赋值会报错，例如 `counter.value = 10`。这里调用三次 `counter.increment()` 后，`counter.value` 增至 `3`。调用 `counter.reset()` 后，它的值恢复为 `0`。
 :::
 
 ## 嵌套模块
 
-模块可以嵌套：
+在模块中用 `pub mod` 定义公开的子模块。外部代码可以逐层访问成员，例如用 `app.database.connection` 读取数据库连接地址。
 
 ```mira
 mod app {
@@ -97,7 +99,7 @@ debug_print("缓存大小:", app.cache.size);
 
 ## 遍历模块
 
-可以使用 `for` 遍历模块的公开成员名：
+用 `for` 遍历模块时，循环变量依次绑定到公开成员的名称。用 `settings[key]` 读取对应的值。
 
 ```mira
 mod settings {
@@ -113,7 +115,7 @@ for key in settings {
 
 ## 解构模块
 
-可以从模块中提取函数：
+用记录模式解构模块，可以将公开成员绑定到局部变量。下面的代码提取了 `add` 和 `mul`，调用时可以省略模块名。
 
 ```mira
 mod utils {
@@ -128,7 +130,7 @@ debug_print("mul(3, 4) =", mul(3, 4));
 
 ## 内置模块：`matrix`
 
-MiraScript 提供了 [`matrix` 模块](../lib/20-matrix.md) 用于矩阵运算。矩阵用二维数组表示：
+[`matrix` 模块](../lib/20-matrix.md) 用二维数组表示矩阵，每个内层数组表示一行。`matrix.size` 返回 `[行数, 列数]`，`matrix.transpose` 交换矩阵的行和列。
 
 ```mira
 let m = [[1, 2], [3, 4]];
@@ -136,6 +138,8 @@ let m = [[1, 2], [3, 4]];
 debug_print("大小:", matrix.size(m));
 debug_print("转置:", matrix.transpose(m));
 ```
+
+用 `matrix.add` 将两个矩阵的对应元素相加，用 `matrix.multiply` 计算矩阵乘积。
 
 ```mira
 let a = [[1, 2], [3, 4]];
@@ -145,15 +149,16 @@ debug_print("矩阵加法:", matrix.add(a, b));
 debug_print("矩阵乘法:", matrix.multiply(a, b));
 ```
 
+`matrix.identity(3)` 创建三阶单位矩阵，`matrix.zeros(2, 3)` 创建两行三列的零矩阵。
+
 ```mira
-// 创建特殊矩阵
 debug_print("3×3 单位矩阵:", matrix.identity(3));
 debug_print("2×3 零矩阵:", matrix.zeros(2, 3));
 ```
 
 ## 内置模块：`complex`
 
-MiraScript 提供了 [`complex` 模块](../lib/10-complex.md) 用于复数运算。复数使用普通 record `(实部, 虚部)` 表示，`complex.I` 是虚数单位 `(0, 1)`：
+[`complex` 模块](../lib/10-complex.md) 用记录 `(实部, 虚部)` 表示复数。虚数单位 `complex.I` 的值为 `(0, 1)`。
 
 ```mira
 let z = (3, 4);
@@ -164,7 +169,10 @@ debug_print("模:", complex.abs(z));    // 5
 debug_print("共轭:", complex.conj(z)); // (3, -4)
 ```
 
-使用 `complex.from` 可以显式转换输入。其他复数函数的参数也使用相同规则：record 同时包含 `0`、`1` 字段时，分别按 `to_number` 语义转换，忽略其他字段；其他输入整体按数字转换，虚部补 `0`。无法转换的值会报错，数组 `[3, 4]` 不会被当作复数。
+用 `complex.from` 将输入转换为复数。其他函数接收复数参数时也按以下规则转换。
+
+- 如果记录同时包含键为 `0` 和 `1` 的字段，就按 `to_number` 的规则分别将两个值转换为实部和虚部，忽略其余字段。
+- 对于其他输入，先将整个值转换为数字作为实部，虚部取 `0`。转换失败时会报错。例如，数组 `[3, 4]` 不能转换为复数。
 
 ```mira
 debug_print(complex.from(3));                        // (3, 0)
@@ -174,9 +182,9 @@ debug_print(complex.multiply((1, 2), (3, 4)));       // (-5, 10)
 debug_print(complex.multiply(complex.I, complex.I)); // (-1, 0)
 ```
 
-复数运算通过模块函数完成，不改变 `+`、`*` 等运算符的含义。运算结果始终是复数 record，只有 `real`、`imag`、`abs`、`arg` 等结果必定为实数的函数返回 number。
+用 `complex.add`、`complex.multiply` 等函数进行复数运算，`+`、`*` 等运算符的含义保持不变。即使结果的虚部为零，复数运算仍返回记录。`real`、`imag`、`abs` 和 `arg` 等求实数结果的函数返回数字。
 
-模块还提供幂根、指数对数、三角及双曲函数，以及对应的反函数。多值函数返回主值，角度单位为弧度；`polar(r, theta)` 用模和辐角构造复数：
+`complex` 还提供乘方、开方、指数、对数、三角函数和双曲函数等运算。多值函数返回主值。用 `complex.polar(r, theta)` 从模和辐角构造复数，角度以弧度为单位。
 
 ```mira
 debug_print(complex.sqrt(-4));        // (0, 2)
@@ -187,9 +195,7 @@ debug_print(complex.arg(complex.I));  // PI / 2
 
 ## 小结
 
-- `mod name { }` 定义模块，`pub` 标记公开成员
-- 通过 `.` 访问模块成员
-- 可变成员只能通过模块内部函数修改
-- 模块可以嵌套，也可以遍历和解构
-- `matrix` 模块提供矩阵运算功能
-- `complex` 模块使用 `(实部, 虚部)` record 提供复数运算功能
+- 用 `mod` 定义模块，用 `pub` 标记公开成员。
+- 用 `.` 逐层访问公开成员，也可以遍历或解构模块。
+- 在模块外部，通过调用模块提供的函数更新可变成员。
+- `matrix` 模块用二维数组表示矩阵，`complex` 模块用记录 `(实部, 虚部)` 表示复数。

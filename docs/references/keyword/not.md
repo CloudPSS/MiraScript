@@ -6,7 +6,7 @@ title: 'not'
 
 ---
 
-逻辑非模式：
+`not pattern` 匹配所有不符合 `pattern` 的值。下面的模式排除 `6` 和 `7`。
 
 ```mira
 fn is_not_weekend(day) {
@@ -16,7 +16,7 @@ fn is_not_weekend(day) {
 
 ---
 
-逻辑非运算符：
+在布尔表达式中，`not` 等价于前缀运算符 `!`。
 
 ```mira
 fn is_minor(age) {

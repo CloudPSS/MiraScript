@@ -6,7 +6,7 @@ title: 'or'
 
 ---
 
-逻辑或模式：
+`or` 要求两侧的模式中至少有一个匹配。即使左侧匹配成功，仍会检查右侧的模式。
 
 ```mira
 fn is_weekend(day) {
@@ -16,7 +16,7 @@ fn is_weekend(day) {
 
 ---
 
-逻辑或运算符：
+在布尔表达式中，`or` 等价于 `||`。左侧为 `true` 时，右侧不会求值。
 
 ```mira
 fn is_superuser(role) {

@@ -1,19 +1,19 @@
 # 记录
 
-记录（record）是 MiraScript 中的键值对集合，类似于其他语言中的对象或字典。和数组一样，记录也是不可变的。
+记录 `record` 用一组键值对表示数据。每个键值对称为一个字段，键是字符串，值可以是任意类型。记录和数组一样，创建后就不能修改。
 
 ## 创建记录
 
-使用圆括号 `()` 创建记录，键值对用逗号分隔：
+用圆括号 `()` 括起字段，字段之间用逗号分隔。下面的 `person` 有 `name`、`age` 和 `city` 三个字段。
 
 ```mira
 let person = (name: "小明", age: 20, city: "北京");
 debug_print(person);
 ```
 
-### 命名键与未命名键
+### 命名字段与未命名字段
 
-记录的键可以命名，也可以不命名。未命名的键会自动编号为 `0`、`1`、`2`……
+字段可以显式指定键名，也可以省略键名。未命名字段以所在位置的序数为键，从 `0` 开始计数。
 
 ```mira
 let named = (x: 10, y: 20);           // 命名键
@@ -27,20 +27,20 @@ debug_print("空记录:", empty);
 
 :::info[单元素记录]
 
-创建只有一个未命名元素的记录时，需要加尾逗号以区别于括号分组：
+记录只含一个字段且该字段未命名时，要在值后加上逗号。`(42)` 是分组表达式，`(42,)` 是记录。
 
 ```mira
-let group = (42);    // 这是分组表达式，值为 42
-let record = (42,);  // 这才是单元素记录
+let group = (42);
+let record = (42,);
 debug_print(type(group));   // "number"
 debug_print(type(record));  // "record"
 ```
 
 :::
 
-### 键名省略
+### 用变量名作为键名
 
-当键名与变量名相同时，可以使用 `:变量名` 简写：
+键名与变量名相同时，`name: name` 可以简写为 `:name`。
 
 ```mira
 let name = "小红";
@@ -51,7 +51,7 @@ debug_print(student);
 
 ### JSON 语法
 
-也可以使用 JSON 对象语法来创建记录，此时键名必须加引号：
+用 JSON 对象语法创建记录时，键名必须加引号。
 
 ```mira
 let data = { "name": "小华", "score": 95 };
@@ -59,9 +59,9 @@ debug_print(data);
 debug_print(data.name);
 ```
 
-## 访问属性
+## 访问字段
 
-使用 `.` 或 `[]` 访问记录的属性：
+用 `.` 或 `[]` 读取字段。如果键名由表达式计算得出，就把表达式放在 `[]` 中。读取不存在的字段会得到 `nil`。
 
 ```mira
 let person = (name: "小明", age: 20, city: "北京");
@@ -73,11 +73,11 @@ debug_print("年龄:", person.age);
 // 方括号访问（支持动态键名）
 debug_print("城市:", person["city"]);
 
-// 访问不存在的属性返回 nil
+// 记录中没有 phone 字段
 debug_print("电话:", person.phone);  // nil
 ```
 
-对于未命名键，使用序数访问：
+用序数读取未命名字段。`point.0` 读取第一个字段，`point[1]` 读取第二个字段。
 
 ```mira
 let point = (3, 4);
@@ -87,7 +87,7 @@ debug_print("y:", point[1]);
 
 ## 展开与更新
 
-使用 `..` 展开一个记录到另一个记录中，后面的键会覆盖前面的：
+用 `..` 把已有记录的字段展开到新记录中。如果键名重复，后面的值会覆盖前面的值，原记录保持不变。
 
 ```mira
 let base = (name: "小明", age: 20, city: "北京");
@@ -102,9 +102,9 @@ debug_print("原记录:", base);     // age 仍为 20
 debug_print("更新后:", older);    // age 为 21
 ```
 
-## 省略 `nil` 值键
+## 省略值为 `nil` 的字段
 
-使用 `?:` 可以在值为 `nil` 时自动省略该键：
+创建记录时，`key?: value` 只在 `value` 不为 `nil` 时添加字段。下面的 `phone` 为 `nil`，因此 `contact` 只有 `name` 和 `email` 两个字段。
 
 ```mira
 let name = "小明";
@@ -117,7 +117,7 @@ debug_print(contact); // phone 字段不会出现
 
 ## 检查键是否存在
 
-使用 `in` 运算符检查记录是否包含某个键：
+`in` 检查记录中是否存在指定的键。即使字段值为 `nil`，只要键存在，结果就是 `true`。这可以区分字段缺失和字段值为 `nil` 两种情况。
 
 ```mira
 let config = (host: "localhost", port: 8080);
@@ -127,7 +127,11 @@ debug_print("有 timeout:", "timeout" in config); // false
 
 ## 遍历记录
 
-### 获取键、值、键值对
+遍历记录时，可以根据需要选择键、值或键值对。
+
+- [`keys()`](../lib/00-global.md#fn-keysdata) 返回所有键组成的数组。
+- [`values()`](../lib/00-global.md#fn-valuesdata) 返回所有值组成的数组。
+- [`entries()`](../lib/00-global.md#fn-entriesdata) 返回键值对组成的数组，每一项都是形如 `(key, value)` 的记录。
 
 ```mira
 let person = (name: "小明", age: 20, city: "北京");
@@ -137,11 +141,9 @@ debug_print("所有值:", values(person));
 debug_print("键值对:", entries(person));
 ```
 
-[`keys()`](../lib/00-global.md#fn-keysdata) 返回键名数组，[`values()`](../lib/00-global.md#fn-valuesdata) 返回值数组，[`entries()`](../lib/00-global.md#fn-entriesdata) 返回 `(key, value)` 记录的数组。
-
 ## 嵌套记录
 
-记录可以嵌套，用于表示更复杂的数据结构：
+字段值也可以是记录。用连续的 `.` 逐层读取字段，例如 `student.scores.math` 读取数学成绩。中间某一层缺少字段时，继续访问仍然得到 `nil`。
 
 ```mira
 let student = (
@@ -158,6 +160,8 @@ debug_print("不存在的属性:", student.contact.phone); // nil，不会报错
 ```
 
 ## 实际应用
+
+用未命名字段保存向量的两个分量，用命名字段保存商品名称、单价和库存。把多条商品记录放进数组，就能逐项计算库存总值。
 
 ```mira
 // 二维向量运算
@@ -189,9 +193,8 @@ debug_print("总库存价值: $total 元");
 
 ## 小结
 
-- 使用 `(key: value)` 创建记录，也支持 JSON 语法 `{ "key": value }`
-- `:variable` 简写省略键名，`?:` 自动省略 `nil` 值
-- `.key` 或 `["key"]` 访问属性，不存在返回 `nil`
-- `..` 展开记录，用于添加或覆盖字段
-- 记录**不可变**，"修改"操作实际上是创建新记录
-- `keys()`、`values()`、`entries()` 函数用于获取记录信息
+- 用 `(key: value)` 创建记录，也可以使用 JSON 对象语法。
+- `:name` 是 `name: name` 的简写。`key?: value` 会省略值为 `nil` 的字段。
+- 用 `.key` 或 `["key"]` 读取字段，用 `in` 判断键是否存在。
+- 用 `..` 展开记录，再添加或覆盖字段，原记录保持不变。
+- `keys()`、`values()` 和 `entries()` 分别返回键、值和键值对组成的数组。

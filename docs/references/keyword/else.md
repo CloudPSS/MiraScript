@@ -6,7 +6,7 @@ title: 'else'
 
 ---
 
-作为 `if` 表达式的分支
+`if` 的条件为 `false` 时，执行 `else` 分支。
 
 ```mira
 let x = if false { 1 } else { 2 }; // 2
@@ -14,7 +14,7 @@ let x = if false { 1 } else { 2 }; // 2
 
 ---
 
-作为循环的可选分支
+`while` 或 `for` 循环正常结束时，执行 `else` 分支。用 `break` 提前退出时，跳过该分支。
 
 ```mira
 let mut i = 0;

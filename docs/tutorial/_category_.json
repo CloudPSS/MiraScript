@@ -4,6 +4,6 @@
   "link": {
     "type": "generated-index",
     "slug": "/tutorial/",
-    "description": "通过一系列循序渐进的教程，快速了解和掌握 MiraScript 的基础知识和核心概念。"
+    "description": "从第一个表达式开始，通过可运行的示例学习 MiraScript 的语法和常用写法。"
   }
 }

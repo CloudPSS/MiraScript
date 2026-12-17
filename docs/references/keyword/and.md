@@ -6,7 +6,7 @@ title: 'and'
 
 ---
 
-逻辑与模式：
+`and` 要求两侧的模式都匹配。即使左侧匹配失败，仍会检查右侧的模式。
 
 ```mira
 fn is_month(month) {
@@ -16,7 +16,7 @@ fn is_month(month) {
 
 ---
 
-逻辑与运算符：
+在布尔表达式中，`and` 等价于 `&&`。左侧为 `false` 时，右侧不会求值。
 
 ```mira
 fn is_adult(age) {

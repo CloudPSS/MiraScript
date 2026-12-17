@@ -6,7 +6,7 @@
 
 ## 如何修复
 
-通过 `global.<name>` 或 `global[<name>]` 访问全局变量；不要切片或单独使用 `global`。
+用 `global.name` 或 `global["name"]` 读取全局变量，用 `"name" in global` 检查变量是否存在。`global` 不支持切片。
 
 ### 修改前
 

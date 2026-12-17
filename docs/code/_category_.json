@@ -4,6 +4,6 @@
   "link": {
     "type": "generated-index",
     "slug": "/code/",
-    "description": "MiraScript 诊断代码参考。"
+    "description": "按诊断代码查找错误、警告和提示的原因及修复方法。"
   }
 }

@@ -6,7 +6,7 @@
 
 ## 如何修复
 
-`global` 不是普通标识符；通过字段或索引访问具体的全局变量。
+在 `global` 后指定全局变量名，如 `global.answer` 或 `global["answer"]`。
 
 ### 修改前
 

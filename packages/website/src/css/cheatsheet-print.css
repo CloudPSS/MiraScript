@@ -1,0 +1,217 @@
+/* 只给速查手册指定纸张和页眉，其他文档沿用浏览器的打印设置。 */
+@page mira-cheatsheet {
+  size: A4 portrait;
+  margin: 20mm 13mm 12mm;
+
+  @top-left {
+    content: 'MiraScript 速查手册';
+    font:
+      700 15pt 'Segoe UI',
+      'Microsoft YaHei',
+      sans-serif;
+    color: #36276e;
+    width: 75%;
+    text-align: left;
+    vertical-align: bottom;
+    padding: 0 0 2.5mm 8.5mm;
+    background: url('../../static/favicon.svg') no-repeat left bottom 2.5mm / 6.5mm;
+    print-color-adjust: exact;
+    border-bottom: 1.3pt solid #6445be;
+  }
+
+  @top-right {
+    content: counter(page, decimal-leading-zero) ' / ' counter(pages, decimal-leading-zero);
+    font:
+      700 10pt Consolas,
+      monospace;
+    color: #574291;
+    width: 25%;
+    text-align: right;
+    vertical-align: bottom;
+    padding-bottom: 3mm;
+    border-bottom: 1.3pt solid #6445be;
+  }
+
+  /* 使用自定义页眉的页码，不重复打印浏览器的 URL 和页码。 */
+  @bottom-center {
+    content: '';
+  }
+}
+
+@media print {
+  html.docs-doc-id-cheatsheet {
+    page: mira-cheatsheet;
+    color-scheme: light;
+    scrollbar-gutter: auto;
+    print-color-adjust: exact;
+    --sheet-sans: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+    --sheet-mono: Consolas, 'Microsoft YaHei', monospace;
+    --ifm-background-color: white;
+    --ifm-font-color-base: #191d30;
+    --accent: #5334a4;
+
+    /* 展平站点布局，避免侧栏、栅格和弹性容器影响纸面宽度和分页。 */
+    body,
+    :is(div, main):has(article) {
+      display: contents;
+    }
+
+    nav,
+    aside,
+    footer,
+    a[href='#__docusaurus_skipToContent_fallback'],
+    .theme-back-to-top-button,
+    .theme-doc-toc-mobile,
+    .theme-doc-toc-desktop,
+    .hash-link,
+    .theme-doc-markdown > header {
+      display: none;
+    }
+
+    .theme-doc-markdown {
+      font: 9.5pt/1.48 var(--sheet-sans);
+      color: var(--ifm-font-color-base);
+      counter-reset: topic;
+    }
+
+    .theme-doc-markdown > * {
+      margin: 0;
+    }
+
+    h2 {
+      font: 700 12pt/1.3 var(--sheet-sans);
+      color: #202038;
+      padding: 4mm 0 1.7mm;
+      break-after: avoid;
+      counter-increment: topic;
+
+      &::before {
+        content: counter(topic, decimal-leading-zero);
+        font:
+          700 10pt Consolas,
+          monospace;
+        color: var(--accent);
+        margin-right: 2.5mm;
+      }
+    }
+
+    #函数与调用 {
+      break-before: page;
+    }
+
+    p {
+      color: #404258;
+      padding-bottom: 1.2mm;
+    }
+
+    code {
+      background: none;
+      border: none;
+      padding: 0;
+      font: 9.4pt/1.2 var(--sheet-mono);
+      color: #392876;
+      vertical-align: baseline;
+    }
+
+    ul,
+    ol {
+      padding-left: 4mm;
+      break-inside: avoid;
+    }
+
+    li {
+      margin: 0;
+      break-inside: avoid;
+    }
+
+    li + li {
+      margin-top: 1.2mm;
+    }
+
+    li::marker,
+    strong {
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    ol {
+      columns: 2;
+      column-gap: 6mm;
+      column-rule: 0.5pt solid #d7d4e8;
+      padding: 1mm 0;
+    }
+
+    ol li {
+      margin-left: 6mm;
+      line-height: 1.62;
+    }
+
+    ol li::marker {
+      font:
+        700 9pt Consolas,
+        monospace;
+    }
+
+    strong {
+      margin-right: 1.5mm;
+    }
+
+    table {
+      display: table;
+      width: 100%;
+      table-layout: fixed;
+      overflow: visible;
+      break-inside: avoid;
+      font-size: 9pt;
+      line-height: 1.36;
+    }
+
+    tr {
+      border: none;
+      background: white;
+      break-inside: avoid;
+    }
+
+    tr:nth-child(even) {
+      background: #f6f6fb;
+    }
+
+    th,
+    td {
+      text-align: left;
+      padding: 1.25mm 2mm;
+      border: 0;
+      border-bottom: 0.5pt solid #dedfea;
+    }
+
+    th {
+      background: #e9e6f8;
+      color: #302755;
+    }
+
+    th:first-child {
+      width: 17%;
+    }
+
+    th:nth-child(2) {
+      width: 34%;
+    }
+
+    td:first-child {
+      font-weight: 600;
+    }
+
+    td code {
+      font-size: 8.8pt;
+    }
+
+    #基础 + table :is(th, td) {
+      padding-block: 1.8mm;
+    }
+
+    /* 对照表的 MathJS 一列有较长的表达式。 */
+    table:last-child th:nth-child(2) {
+      width: 37%;
+    }
+  }
+}

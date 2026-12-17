@@ -1,17 +1,17 @@
 # 空安全与错误处理
 
-在处理真实数据时，经常会遇到缺失值或无效数据的情况。MiraScript 通过 `nil` 和空安全机制优雅地处理这些问题。
+读取不完整的数据时，可以用 `nil` 表示缺失的值。根据数据是否必填，选择提供默认值、单独处理空值或抛出异常。
 
-## `nil` —— 空值
+## 空值 `nil`
 
-`nil` 表示"没有值"，在很多场景下自然出现：
+数组索引越界或记录缺少指定字段时，访问结果都是 `nil`。下面的 `find_even` 找不到偶数时，循环正常结束，函数返回 `nil`。
 
 ```mira
 let arr = [1, 2, 3];
 debug_print(arr[10]);       // nil，索引越界
 
 let record = (name: "小明");
-debug_print(record.age);    // nil，属性不存在
+debug_print(record.age);    // nil，字段不存在
 
 fn find_even(arr) {
   for n in arr {
@@ -23,7 +23,7 @@ debug_print(find_even([1, 3, 5])); // nil，没找到偶数
 
 ## 空安全访问
 
-MiraScript 默认的属性访问是**空安全**的。对 `nil` 取属性不会报错，而是返回 `nil`：
+MiraScript 的字段访问默认是**空安全**的。对 `nil` 继续访问字段，结果仍为 `nil`。
 
 ```mira
 let user = (name: "小明", profile: (age: 20));
@@ -33,14 +33,14 @@ debug_print(user.name);             // "小明"
 debug_print(user.profile.age);      // 20
 debug_print(empty.name);            // nil，不会报错
 debug_print(empty.profile.age);     // nil，连续访问也安全
-debug_print(user.address.street);   // nil，中间属性不存在也安全
+debug_print(user.address.street);   // nil，中间字段不存在
 ```
 
-这意味着你不需要在每一层访问前检查是否为 `nil`，代码更加简洁。
+例如，`user` 中没有 `address` 字段，所以 `user.address` 的值为 `nil`。继续读取 `street` 时，无须先检查 `address` 是否存在。
 
-## 空合并运算符 `??`
+## 空值合并运算符 `??`
 
-`??` 运算符在左侧为 `nil` 时返回右侧的值，常用于提供默认值：
+用 `??` 为缺失的值提供默认值。只有左侧的值为 `nil` 时，才会计算并返回右侧的值。左侧为 `0`、`false` 或空字符串时，保留原值。
 
 ```mira
 let config = (host: "localhost");
@@ -54,7 +54,9 @@ debug_print("port:", port);       // 8080（使用默认值）
 debug_print("timeout:", timeout); // 30（使用默认值）
 ```
 
-### 链式默认值
+### 依次尝试多个默认值
+
+连续使用 `??` 时，表达式返回从左到右第一个非空值。下面的两个用户名都为 `nil`，所以最终使用 `"anonymous"`。
 
 ```mira
 // 依次尝试多个来源
@@ -66,23 +68,23 @@ debug_print("用户名:", name);
 
 ## 非空断言 `!`
 
-`!` 操作符断言值不为 `nil`。如果值确实是 `nil`，会抛出异常：
+在表达式后加上 `!`，断言它的值不为 `nil`。非空断言保留原值，遇到 `nil` 时抛出异常。
 
 ```mira
 let value = 42;
-debug_print(value!);  // 42，没问题
+debug_print(value!);  // 42
 
 // let empty = nil;
-// debug_print(empty!);  // 会抛出 NilError 异常！
+// debug_print(empty!);  // 非空断言失败，抛出异常
 ```
 
 :::warning
-谨慎使用 `!`。只在你确定值不为 `nil` 的时候使用，否则程序会因异常而中断。大多数情况下，`??` 是更安全的选择。
+只有在缺少该值就无法继续执行时，才使用 `!`。如果允许使用默认值，可以用 `??`。
 :::
 
 ## 带默认值的类型转换
 
-内置的类型转换函数支持第二个参数作为转换失败时的默认值：
+`to_number` 等内置函数接受第二个参数，指定转换失败时的返回值。例如，`"abc"` 无法转换为数字，`to_number("abc", 0)` 返回 `0`。
 
 ```mira
 // 正常转换
@@ -96,9 +98,11 @@ debug_print(to_number("not a number", 0)); // 0
 
 ## 使用模式匹配处理错误
 
-结合 `match` 和模式匹配，可以根据不同情况分别处理：
+如果需要对空值和有效值执行不同的操作，可以用 `match` 分别处理。
 
 ### 安全除法
+
+下面的 `safe_divide` 在除数为零时返回 `nil`。用 `case nil` 处理这种情况，其余结果保留两位小数。
 
 ```mira
 fn safe_divide(a, b) {
@@ -111,12 +115,14 @@ match result {
   case r { debug_print("结果: $(r:.2)") }
 };
 
-// 或者使用 ?? 更简洁
+// 只需提供默认值时，可以用 ??
 let display = safe_divide(10, 0) ?? "无法计算";
 debug_print(display);
 ```
 
-### 类型分支处理
+### 按类型处理输入
+
+用 `type(input)` 获取类型名称，再用 `match` 选择处理方式。最后一个分支把未列出的类型名称绑定到 `t`，用于输出提示。
 
 ```mira
 fn process(input) {
@@ -137,6 +143,8 @@ debug_print(process(nil));
 
 ## 使用 `is` 检查 `nil`
 
+用 `value is nil` 判断值是否为空，用 `value is not nil` 判断值是否非空。两者都返回布尔值。
+
 ```mira
 let value = nil;
 
@@ -153,7 +161,9 @@ if value is not nil {
 
 ## 实际应用
 
-### 安全的数据提取
+### 补全用户信息
+
+用 `??` 补全缺失的字段，用 `to_number` 转换年龄。示例中的年龄从字符串 `"20"` 转为数字 `20`，缺失的邮箱和角色则使用默认值。
 
 ```mira
 // 从可能不完整的数据中安全地提取信息
@@ -171,7 +181,9 @@ let user = create_user(partial_data);
 debug_print("用户:", user);
 ```
 
-### 链式空安全处理
+### 读取嵌套字段
+
+遍历用户列表时，可以连续访问 `user.contact.email`。当 `contact` 为 `nil` 或缺少 `email` 字段时，`??` 提供默认值 `"无邮箱"`。
 
 ```mira
 // 处理深层嵌套数据
@@ -193,8 +205,8 @@ for user in response.data.users {
 
 ## 小结
 
-- 属性访问默认空安全，`nil.anything` 返回 `nil` 而非报错
-- `??` 空合并运算符提供默认值
-- `!` 非空断言在值为 `nil` 时抛出异常，谨慎使用
-- 类型转换函数支持 fallback 参数：`to_number(x, default)`
-- 结合 `match`、`is`、`??` 实现健壮的错误处理
+- 访问缺失的字段或对 `nil` 继续访问字段，结果都是 `nil`。
+- 空值合并运算符 `??` 在左侧为 `nil` 时提供默认值。
+- 非空断言 `!` 在值为 `nil` 时抛出异常。
+- `to_number` 的第二个参数指定转换失败时的返回值。
+- 用 `is` 检查空值，用 `match` 分别处理不同情况。

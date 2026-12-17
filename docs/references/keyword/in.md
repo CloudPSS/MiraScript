@@ -6,7 +6,7 @@ title: 'in'
 
 ---
 
-对于 `array` 类型，`in` 用于判断某个元素是否在数组中存在：
+`value in array` 判断数组是否包含指定的值。
 
 ```mira
 fn is_spring(month) {
@@ -16,7 +16,7 @@ fn is_spring(month) {
 
 ---
 
-对于 `record` / `module` / `extern` 类型，`in` 用于判断某个键是否在容器中存在：
+对于记录、模块和外部对象（`extern`），`in` 判断指定的键是否存在。
 
 ```mira
 let record = (a: 1, b: 2, c: 3);
@@ -25,7 +25,7 @@ let a_exists = 'a' in record; // true
 
 ---
 
-也可与 `global` 关键字结合使用，判断全局变量是否存在：
+`name in global` 判断指定名称的全局变量是否存在。
 
 ```mira
 if 'my_global' in global {
@@ -35,7 +35,7 @@ if 'my_global' in global {
 
 ---
 
-同时，`for` 循环也使用 `in`：
+在 `for` 循环中，`in` 右侧指定要遍历的范围或可迭代对象。
 
 ```mira
 for i in 1..3 {
